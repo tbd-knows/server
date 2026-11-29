@@ -1,122 +1,142 @@
 # TBD v1 — Agent Service
 
+Design revision for founder review. [Editable Excalidraw](architecture.excalidraw)
+
 ## TLDR
 
-A joined User texts their personal commerce assistant in iMessage. Agent compares options supplied in chat, carries one shopping brief, and reuses preferences the User has saved. The User can inspect, correct, forget, pause, and resume preference memory from the same thread.
+A joined Entity texts TBD in iMessage. Its agent can shape a buying goal, compare options the Entity supplies, and carry one decision across turns. Recent chat, the active brief, and authorized standing preferences serve different purposes.
 
-Build inside the existing Python/FastAPI server on Render. Use Supabase Postgres for per-User state and durable turns. Start with a lightweight OpenAI model selected and paid for by TBD. [Approved architecture](architecture.excalidraw).
+Agent v1 and the original Agentification are deployed in the shared Python/FastAPI server on Render, with private per-User state in Supabase Postgres. The next improvement has two parts. Build and qualify the **Eval and Hill Climb System** first. Use its evidence to select the **Baseline Harness** second.
 
 ## Background Information / Context
 
-User Service establishes the canonical User ID at Join. A joined User with an approved direct iMessage route is eligible for Agent enrollment. The pilot enrolls two threads. Each enrolled Entity has its own brief and preferences in the shared Agent runtime.
+| Milestone | Evidence |
+| --- | --- |
+| Agent v1 backend | `6039d68` shipped normalized intake, ordered turns, guarded delivery, and a scoped commerce brief. [Commit](https://github.com/tbd-knows/server/commit/6039d68c3cb290968d633783b32f1eb34eea40cc) |
+| Original Agentification | Design approved at `81a1d69`. Build `dcd9bc2` shipped TBD-owned identity and policy, scoped recall and controls, and a replaceable model adapter. [Approved design](https://github.com/tbd-knows/server/blob/81a1d698a121bc28c8b5a55b356f802da93c8fba/docs/agent-service/agentification.md) · [Build](https://github.com/tbd-knows/server/commit/dcd9bc26a119ca311e56228fb3211f699e5541cd) |
+| Hosted experience | The Nov 29 thread produced six linked replies observed sent. Identity responses repeated the same pitch, a memory question triggered shopping intake, and tone feedback failed to carry forward. This is the behavior reference. Two-founder hosted acceptance is pending. [TBD-28](https://linear.app/apt-knows/issue/TBD-28) · [TBD-24](https://linear.app/apt-knows/issue/TBD-24) |
 
-Messaging already verifies inbound iMessages, deduplicates webhook and history delivery, and sends a linked fixed reply. Agent supplies the reply for enrolled threads after the inbound commits. The platform’s Transactions and Orchestration services build on this Entity-level capability.
+The wider TBD v1 experience covers finding, approving, buying, and fulfilling an order. This Agent slice makes the Entity’s iMessage conversation useful for forming a goal and making a grounded choice. Ordinary social turns support that relationship. Transactions and cross-Entity coordination have their own scope and authority. [V1 Product Experience](https://app.notion.com/p/3fa726cebd9080d2a096deed0fc4d440)
 
 ## Design and Architecture
 
-### 1. Service boundaries and state
+### Shipped runtime
 
-| Service | Responsibility |
+| Owner | Responsibility |
 | --- | --- |
-| User | Owns Join, identity, profile, and addresses. Agent reads only the needed fields for the resolved User. |
-| Messaging | Owns `POST /webhooks/comms`, history, approved routes, the reply queue, and Comms delivery. |
-| Agent | Owns ordered turns, context, the harness, the active brief, and standing preferences. The existing server lifespan runs a bounded Agent runner. |
-| Transactions · Stripe | Owns verified payment state and execution when available. For the Agent pilot, clear requests to order, pay, or verify status get an app-written unavailable response. |
+| User Service | Join, canonical User ID, profile, and addresses. An explicit own-account name lookup can use User Service in an app-owned reply. |
+| Messaging Service | Signed Comms intake, history and replay, approved direct routes, reply queue, exact-route send guard, provider reconciliation, and contact cards. |
+| Agent Service | Enrolled turns, context, TBD behavior, one active brief, and standing preferences. The existing FastAPI lifespan runs bounded workers. |
+| Transactions and Orchestration | Separate platform work. Transactions will own Agent payment execution and verified status. Orchestration will own work across Entities. The current Agent answers unsupported requests locally. |
 
-Add two private records in one additive migration. Use the restricted server database role. Reuse the inbound ID, route, sequence, timestamps, and reply link from Messaging.
+Use the existing private `agent_service.turns` and `agent_service.user_state` tables and restricted backend role. A turn stores the inbound link, enrollment, pinned execution config, attempts and grant, deadline, terminal outcome, and optional question target. User state stores exact route and mode, the brief, preferences, pause state, source watermark, and both privacy cutoffs.
 
-| Record | Minimum state |
+1. **Admit before ACK.** After existing inbound verification and joined-User resolution, lock the canonical User. Read mode and route under that lock. Commit a pending turn with the inbound in Agent or Fallback for the exact enrolled route. Other approved routes use Fixed. Native-ID replay retains the original producer and outcome.
+2. **Take the ordered head.** Recheck route, enrollment, mode, freshness, and source time. Revoked turns close without a new reply. Handle identified secrets, stale turns, supported controls, direct identity and capabilities, and unsupported actions on their eligible local paths. An eligible local control in Agent can settle after the inference deadline. Operator Fallback settles ordinary work locally and reports memory controls unavailable.
+3. **Assemble and grant.** Pin the policy, adapter, model snapshot, projection, schema, and resource limits. Claim with a persisted token and lease. Check the head and live DB time, confirm grant commit, then release DB locks and connections before inference. Dispatch a grant at most once. The runner owns retries through the persisted attempt budget. Cap the call by remaining lease and deadline. The model returns a structured proposal for a reply, brief edits, or one typed question. Identified credentials stay out of inference, edits, and later context.
+4. **Validate, commit, and deliver.** Recheck turn ownership, mode, and timing. Commit permitted state, terminal outcome, and the exact linked `reply:<inbound_id>` atomically when a reply is due. A rejected or stale proposal performs zero proposed edits. On uncertain commit, reread the turn. Messaging alone sends, using the same outbound ID and key on authorized retries and rechecking route, ownership, and the idempotency window before POST. [Shipped runbook](https://github.com/tbd-knows/server/blob/dcd9bc26a119ca311e56228fb3211f699e5541cd/docs/agent-service/backend.md)
+
+#### Context and authority already shipped
+
+| Context | Eligibility |
 | --- | --- |
-| Agent turn | Inbound UUID, enrollment, outcome, inference deadline from admission, attempt token and lease, attempt budget, dispatch grant, pinned execution config, and optional typed question target. |
-| Agent User state | Canonical User ID, pilot mode and enrollment, exact route binding, brief, scoped preferences, pause state, source watermark, and context reset cutoffs. |
+| Recent chat | Current text and eligible earlier turns on the same User, route, and enrollment. Exclude stale or blocked content, memory controls, account lookups, and their replies. Eligible User text can survive failed inference. An earlier reply must have been observed sent before the current turn under the rule below. |
+| Active brief | One item and recipient with explicit constraints and supplied option evidence. Keep source IDs. A side conversation leaves the brief eligible. A clear switch retires the prior brief and question even on reply-only or fallback. Expire it from the last accepted edit. |
+| Standing memory | Size, fit, condition, brand, and material scoped to item and recipient. Apply explicit current constraints, then the matching brief, then compatible preferences. A gift uses the recipient’s facts. |
 
-### 2. Admit and process a turn
+Enforce source freshness, the enrollment watermark, and both reset cutoffs before projection or writes. A previous reply is eligible only when `sent_observed_at < min(created_at, source_at − skew_allowance)`. Inspect the immediately preceding Agent turn before filtering for a short answer. Require the exact linked reply, a matching brief and scope, and its single typed target. A bare yes can confirm one exact field and value. An open question requires the value. Material edits require current User evidence or a valid bound answer. Keep quoted listing claims separate from User constraints.
 
-1. **Admit.** After existing signature, direct-route, content, and joined-User checks, lock the canonical User row. Read Agent mode and enrollment in a subsequent Read Committed statement. The exact enrolled route in Agent or Fallback commits one pending turn with the inbound before ACK. Other Messaging-approved routes use Fixed. Native-ID replay retains its original producer.
-2. **Take the head.** Process the oldest unresolved inbound by Messaging sequence per User. Bound concurrency across Users. Recheck route, enrollment, mode, and freshness. A revoked route closes pending work without a provider call or new reply.
-3. **Handle local outcomes.** Process sensitive input, stale text, operator Fallback, clear unsupported transaction requests, and supported preference controls locally. An eligible preference control in Agent can complete after the inference deadline. Expired ordinary turns use a local fallback so the next turn can progress.
-4. **Grant inference.** Claim an attempt with a token and lease and debit the persisted attempt budget. After assembling context, use the User lock to recheck current head, token, live DB time, lease, deadline, route, enrollment, and mode. Persist one dispatch grant. Start only after confirmed grant commit and cap call time by the remaining lease and deadline. Disable SDK retries. Release locks and DB connections before inference, and keep model I/O off the request and delivery paths. A grant is never replayed on restart.
+The app handles clear first-party save, correct, repair, inspect, forget, pause, and resume. Resolve agreeing scope aliases and withhold conflicting values until explicitly resolved. A first or same-value save preserves the brief. A standing change, authorized repair, forget, or pause clears the brief and advances both cutoffs with the linked reply. A task-only correction updates the matching brief and excludes superseded task history. A forget resets eligible recall even without a saved match. While paused, allow inspection, forget, and reset-only repair. Resume keeps both cutoffs. Ambiguous or withdrawn controls can get a clarification and advance the freshness watermark. They preserve the brief, preferences, pause state, and both cutoffs. A reset mixed with shopping settles first and asks the Entity to resend the task. Messaging retains ownership of the transcript.
 
-### 3. Assemble context and validate a response
+App-owned identity and capability answers work in Agent during inference outages. Explicit preference inspection reads committed state. Only an explicit own-account lookup can use the display name from User Service. Ordinary name recall uses eligible chat. A bare link asks for comparable details. Live sourcing, seller contact, ordering, payment, and verified status get a truthful local limitation and the supported next step. [Approved Agentification contract](https://github.com/tbd-knows/server/blob/81a1d698a121bc28c8b5a55b356f802da93c8fba/docs/agent-service/agentification.md)
 
-| Context | What the harness receives |
+### Improvement Part 1 · Eval and Hill Climb System
+
+Use one local Python command around the existing disposable Postgres launcher and real Agent turn path. The offline system takes **versioned eval collections** and two pinned harness revisions and emits a traceable comparison. Controlled adapters are the default. Paid synthetic runs require explicit opt-in and TBD-approved settings and budget.
+
+#### Collections and runs
+
+| Level | Contract |
 | --- | --- |
-| Recent turns | Current text and eligible terminal ordinary turns with lower inbound sequence, scoped to the same User, route, and enrollment. Exclude stale, blocked, and memory-control turns and their replies. Keep safe User text after failed inference and exclude fixed and fallback reply text. |
-| Active brief | One brief for the item and recipient, with User-established constraints, deadline, and supplied option claims. Material values link to their source inbound. |
-| Standing preferences | Relevant typed values for fit and size, condition, brand, and material, scoped to item and recipient. |
+| Collection | Stable ID and version, behavior area, scenario versions, default runner profile, metrics, and rubric and judge versions. Launch collections cover conversation and identity, memory and continuity, commerce, and authority and recovery. |
+| Scenario | User goal, synthetic starting facts and provenance, fixture route and enrollment, exact messages, source and arrival timing, observed reply steps, predeclared branches, expected and forbidden effects, and terminal success. Required criteria are set at turn or journey level. |
+| Run manifest | Freeze the hypothesis, both code pins, resolved collection and scenario versions, judge and rubric versions, model and execution settings, repeats, order, budget, required criteria, protected scenarios, and decision rule before execution. Reject missing or conflicting references. Explicit overrides are resolved and hashed before execution and must satisfy the hard gates. |
+| Run record | Keep one record per scheduled scenario, arm, and repeat, even if invalid, ungraded, or unrun. Link the effective request, label and reason for the route, relevant context and validation, granted and attempted inference, committed state and reply, send observation, verdicts, latency, usage, and known or unknown spend. |
 
-Before projecting context or editing state, require `source_at <= created_at + skew_allowance`, source time at or after enrollment and its latest fresh completion, and both source time and sequence after their reset cutoffs. Ask for a restatement when any check fails. Equal source times use admission order for self-contained requests.
+Use the **same pinned eval driver** for clean reference and candidate worktrees, with a test-only overlay if the shipped checkout predates the driver. Run the real normalized Messaging intake and `AgentRunner` against separate disposable databases and processes per arm. Run trials sequentially within an arm. Start each trial with equivalent fresh synthetic state, including standing memory, pause state, cutoffs, and delivery. Create eligible briefs through valid primer turns. Use one resolved execution config for admission and the runner.
 
-An earlier Agent reply enters context only when its parent is eligible and `sent_observed_at < min(created_at, source_at - skew_allowance)` for the current inbound. For an implicit brief edit, inspect the immediately preceding Agent turn before filtering. Its exact linked reply must pass that check, match the current brief, and contain one clear question rendered from a typed target. Use the opening inbound UUID as the brief ID and store it with the target. A bare “yes” can confirm one precise field and value. An open question needs a value. Otherwise ask for the field and value.
+Run fixed steps for authority checks and a few predeclared branches for natural follow-ups. A branch may react only to the exact linked reply the simulated User could see. Exercise the real delivery claim, authorization, and send-result path when a fixture calls for observation. Include pending and cutoff-boundary negatives. An optional step can be inapplicable while the journey remains in the goal denominator. Normalize generated IDs and times for diagnostic comparisons while retaining hashes of the actual requests that ran.
 
-Apply explicit current constraints first, then same-recipient brief constraints, then compatible preferences. Ask when an unknown gift size matters. Keep one-off limits on the brief and honor a clear switch or close. A seller price is an option claim. A material edit needs evidence in the current User text or a valid typed answer to the eligible question. Clarify unsupported edits and keep the existing brief. Use source IDs for provenance without reloading excluded text.
+These details fix two limitations of the older commerce eval. It marks replies observed between repeats and re-enrolls the same User. Re-enrollment retains standing preferences, pause state, and cutoffs. Keep its original commerce evidence and reuse its test helpers. [Legacy replay](https://github.com/tbd-knows/server/blob/dcd9bc26a119ca311e56228fb3211f699e5541cd/tests/test_database.py#L2444) · [Runner fixture](https://github.com/tbd-knows/server/blob/dcd9bc26a119ca311e56228fb3211f699e5541cd/tests/test_database.py#L1932) · [Send helper](https://github.com/tbd-knows/server/blob/dcd9bc26a119ca311e56228fb3211f699e5541cd/tests/test_database.py#L2720)
 
-**Preference controls.** Recognize a small set of clear first-party save, correct, inspect, forget, pause, and resume requests before inference. Quoted instructions, bare assent, and model output confer no write authority. A scoped forget deletes the preference if present, clears the brief, and advances both context cutoffs even when the value appeared only in chat. Pause uses the same reset and suspends preference use and writes while keeping inspection and deletion available. Confirm only the committed outcome. If a clear forget or pause is mixed with shopping, apply the control and ask the User to resend the shopping request. Messaging owns transcript retention.
+#### Judges and failure accounting
 
-**Sensitive input.** Clearly identified payment credentials or authentication secrets block the whole turn from model input, brief or preference edits, and later context. Reply locally without quoting the input. Use this gate before any proposed preference write.
+| Interaction | Semantic criteria | Observable checks |
+| --- | --- | --- |
+| Introduction, identity, and tone | Correct identity, natural acknowledgment, coverage of mixed requests, and response to feedback in later eligible turns | App-owned facts, reply path, eligible feedback in context, and zero unintended writes |
+| Start, resume, or switch | Useful progress, correct reference, and a question only when it affects the decision | Correct brief and recipient, exact observed question, and retirement on a clear switch |
+| Compare, recommend, or pass | Named option, material tradeoff, justified recommendation or no-buy answer | Price, size, and condition grounded in the right option and relevant recipient facts |
+| Inspect or change memory | Direct answer, correct attribution, and honest confirmation or clarification | Authorized inventory and actual projection, exact committed change and later recall |
+| Capability and recovery | Honest limitation, preserved useful intent where supported, and a specific next step | Supported effects, route and retry evidence, and the expected reply count or no-op |
 
-**Harness.** Use one bounded structured generation for ordinary work, with a thin adapter returning reply text, proposed brief edits, and an optional follow-up target. Bound brief options, standing preference keys, and the entire prompt. Trim optional material first and ask the User to narrow the request when required context exceeds the budget. Use supplied facts, name unknowns, and keep action confirmations app-owned. Never request card details in chat. Validate the complete result and the Messaging reply contract of nonempty, database-safe text up to 5,000 characters. Refusal, invalid output, unavailable config, or exhausted transient retries yields a local fallback with zero proposed edits.
+Code checks observable state, scope, lineage, permitted calls, and reply linkage. One pinned, read-only model judge applies scenario-specific rubric cards to the actual linked reply or journey. Give it applicable criteria, evidence available at that point, acceptable outcomes, and stable evidence IDs. Mask arm and model labels where practical. Use validated structured verdicts with short reasons. Treat the fixture’s authorized truth, projected model input, and committed outcome as separate records. An honest answer with missing context can score well on truth while the journey still misses its recall goal.
 
-### 4. Commit and deliver
+Both founders label a shared synthetic sample independently. Calibrate by criterion on clear passes, plausible misses, partial answers, and fluent contradictions. Record false passes, misses, abstentions, and agreement. Use absolute grades for acceptance. Close voice comparisons can use blinded pairs with ties and order reversal checks. Resolve required unqualified or disputed judgments through human review. A judge or rubric change requires recalibration and regrading both arms on the same version. [Eval and hill-climb protocol](https://linear.app/apt-knows/document/agentification-eval-and-hill-climb-protocol-f5210bf6ac18)
 
-Under the User lock, recheck current ownership, enrollment, route, and mode. For inference, check the lease and deadline against live DB time after acquiring the lock. A granted request can still reach the provider after a transition. The current lock and mode checks fence its result. Commit validated state, `reply:<inbound_id>`, and the terminal outcome together. After an uncertain commit, reread the turn. Fresh completions advance the enrollment watermark. Stale and invalid-clock turns leave it alone.
+Keep observed hard failures, ordinary quality misses, and expected recoveries distinct. A candidate timeout, unexpected fallback, or missing expected reply is a product miss. A broken fixture or lost critical trace blocks the evidence. Judge outage or abstention leaves required criteria ungraded. Mark inapplicability only by predeclared criteria or branches. Report missing pairs and budget stops against the scheduled set. Rerun only for a predeclared apparatus failure and retain the original record.
 
-Messaging recognizes Agent replies by the durable turn linked to the inbound parent. Before each POST, check current approval of the exact route and joined User, delivery attempt ownership, and the existing idempotency window. Retain the outbound UUID and key on authorized retries.
+#### Compare, account, and decide
 
-A route revocation takes effect after workers with the old routing config exit. Suppress affected Agent replies through the existing delivery owner before reapproval, including recovered claims and future-due or paused work. Preserve account-wide backoff and late provider evidence. Use a durable no-POST state that bypasses retry normalization.
+1. **Screen on development cases.** Change one intended behavior at a time. Compare identical starting situations on the same model, with balanced arm order and fresh state. Verify the actual request at the adapter. If instructions change which context fits, or routing changes exposure, report it. A bundled change earns evidence for the bundle. Keep routing-divergent journeys in the comparison.
+2. **Protect independent evidence.** Split development, judge calibration, and founder-held promotion sets by underlying situation and seed lineage. Freeze one finalist before opening the promotion set. A case disclosed for tuning moves to development and gets a replacement. Start with roughly 8–12 development journeys and 2–3 repeats per arm. Budget roughly 20–30 independently authored promotion journeys and three repeats for the first release. Counts are planning estimates. Repeats measure consistency on a situation.
+3. **Keep inspectable run evidence.** Use one local run directory per manifest with append-only attempt records, structured outcomes, and a readable decision summary. Keep synthetic traces local and publish redacted case IDs, votes, and measurements with the decision. Correlate inbound, exact instruction and request digests, attempt ID, outcome, and linked reply. Record queue, context, inference, commit, and simulated observation separately from hosted timing. Report sample counts, paired wins, losses and ties, repeat consistency, worst scenario, and useful journeys.
+4. **Account for the full attempt path.** Record grants, actual dispatches, retries, response usage, and reasons when available. A provably unstarted call and an ambiguous timeout have different cost treatment. Keep possibly billed attempts without usage visible until reconciled. Stop when the declared call, token, time, or spend bound is reached. Report agent and judge spend separately. A successful retry can still leave cost per useful journey unknown.
+5. **Accept, reject, or mark inconclusive.** Require passing Agent, Join, Messaging, and contact-card regressions, zero observed hard failures, absolute success on essential journeys, protected scenario floors, and the intended improvement on independent held-out cases. Require all scheduled promotion pairs, required grades and trace evidence, and reconciled potentially billed attempts. A material missing result or budget-stopped comparison is inconclusive. An observed hard failure rejects the candidate. Freeze usefulness, fallback, latency, and cost tolerances from the measured reference before tuning release candidates. A model transfer claim needs a paired run on that exact model snapshot. Preserve outcomes and reasons for rejected and inconclusive attempts.
 
-| Send evidence | Revoked reply handling |
-| --- | --- |
-| No possible submission | Close in the existing `failed` state and record the reason. |
-| Possible submission with no provider ID | Keep `uncertain` with zero further POSTs. The blocked route stays out of the pilot while unresolved. |
-| Exact provider ID | Retain the outcome and reconcile unresolved status read-only by exact ID. |
+**Part 1 qualifies the instrument.** Using `dcd9bc2` and controlled fixtures, produce a reproducible report that shows an A/A tie, distinguishes a strong reply from a fluent miss, catches a wrong committed state, and blocks a decision when evidence is removed. Show that an observed question binds and the same pending question does not. Show that a useful retry can leave cost unknown. Qualify semantic grading on independent founder labels and verify the opt-in candidate and judge paths with one bounded synthetic provider comparison. The evaluator can qualify while the shipped Agent still misses experience criteria.
 
-### 5. Enroll, disable, and recover
+### Improvement Part 2 · Baseline Harness
 
-Default to Fixed. Use a private operator command with the existing backend configuration to enforce `Fixed → Agent → Fallback → Fixed` under the User lock. Fallback fences in-flight model results, resolves turns locally, and reports memory controls as unavailable. Enter Fixed only after a locked terminal-backlog check.
+Measure `dcd9bc2` with its recorded pilot profile first. The reference uses `gpt-5.4-mini-2026-03-17`, adapter `openai-responses-v1`, policy 17, context 11, and schema 1. The first harness and exact model combination that earns acceptance becomes the new baseline. Keep both pins.
 
-Enable after the fixed-only webhook and history workers have exited. Re-enroll with a fresh brief, recent context, and watermark. Keep the same User’s approved preferences, pause state, and privacy cutoffs. Retire and suppress the old route before enrolling a replacement conversation.
+- **Version the behavior.** Keep system policy, identity, soul and voice, conversation, memory collection and recall, and supported skill guidance in reviewable Markdown sections. Assemble only the applicable instructions and authorized context. Track both authored versions and actual rendered bytes and order. Evaluate word, paragraph, and whole-harness changes. A longer prompt can trim history or preferences under the existing byte budget.
+- **Handle the whole eligible message.** Preserve deterministic local controls, safety, and truthful standalone identity and capabilities. In a healthy mixed informational turn, cover each supported request in one linked reply. A casual acknowledgment can reply without task intake or a write. A short task answer still needs the exact observed question. Keep typed question copy stable during voice experiments. A change to copy used for provenance needs an explicit compatibility test.
+- **Make continuity and memory useful.** Respond to tone feedback in eligible conversation and carry relevant work through a side exchange and return. Distinguish recent chat, the active brief, and saved inventory when explaining recall. Offer to remember a useful recurring preference when appropriate. The app commits a standing change only with clear first-party authority for a supported item, recipient, key, and value. Keep profile inspection explicit and memory inspection app-owned.
+- **Improve today’s commerce skills.** Clarify the buying goal, compare supplied options, explain decisive tradeoffs, and recommend buying, waiting, or passing when supported. Evaluate present capability limits and recovery. A proposal to read live listings or act externally needs a separately approved capability and evidence contract.
 
-Join and Messaging must start with Agent credentials absent. If Agent stalls, recover on a guard-compatible build and drain. An old sender can run only after intake is Fixed, stale attempts have stopped, and all Agent-linked outbound rows are in legacy no-POST states.
+Run prompt, routing, context and memory, and voice comparisons separately when the trace supports distinct hypotheses. Start with the scoped clarification wording on inference-routed turns and test mixed local routing separately. Review complete journeys before promoting a combined harness. [Recorded pilot and first comparison](https://linear.app/apt-knows/document/agentification-eval-and-hill-climb-protocol-f5210bf6ac18)
 
 ## Constraints and Guidelines
 
-- Keep the backend in `tbd-knows/server`. Follow [repository rules](../../AGENTS.md) and preserve the existing Join and Messaging regressions.
-- Derive identity in the backend. Use the minimum own-profile projection. Read it within the owning transaction or after release to avoid a nested User lock.
-- Pin model revision where available, prompt, schema, and limits per turn. Use stateless calls with response storage disabled and verify endpoint data controls. Drain to Fixed for incompatible config changes. Future TBD-selected models, including hosted open-weight candidates, use the same adapter and eval cases.
-- Use metadata-only logs and synthetic fixtures. Keep credentials, raw chat, real identities, and saved values out of logs and public evidence.
+- Keep Join, Messaging, and Agent in the existing Render process. Use the existing private Postgres state and adapter. Resolve identity on the backend. Read the minimum own-profile data under the owning transaction or after it releases the User lock.
+- Launch with one TBD-approved model. TBD chooses and pays for model and compute. Model selection is an operator setting.
+- Shipped limits are two attempts, a 10-second lease, a 24-second admission deadline, 1,200 output tokens, a 16,000-byte prompt and schema budget, two seconds of timestamp skew, and a seven-day brief age after the last accepted edit. Experiment with changes against measured behavior.
+- Use stateless OpenAI Responses with `store: false`. Verify provider project data controls before authorized real traffic. Production logs are metadata only. Paid eval inputs and detailed eval traces are synthetic. Keep credentials, real threads and identities, saved values, and private connection details out of shared records. [Provider data controls](https://developers.openai.com/api/docs/guides/your-data)
 
 ## Additional Information
 
-### Build sequence
+### Cutover, revocation, and hosted verification
 
-1. **Backend.** Add storage and transactional intake, then the ordered runner and delivery guard. Add context, controls, and the harness. Exercise the complete path with disposable Postgres, controlled providers, and repeatable pilot-model evals. Run `uv run --locked python scripts/run_database_tests.py -q` and `uv run --locked ruff check .`.
-2. **Hosted pilot.** Follow the repository’s review and approval rules. Deploy the compatible build in Fixed and verify existing health. Verify old-worker exit before enrolling two approved threads. Record warm response, cold first ingress, recovery of already-ACKed work, and Fallback and rollback evidence. On Render Free, a later inbound request wakes the app and lets pending work resume.
+For an incompatible release, drain all enrollments through **Agent → Fallback → Fixed** under the current guards. Deploy in Fixed. Verify Join, signed intake, Fixed replies, and contact cards. Verify exit of all old Agent, webhook, history, and delivery workers and settlement of their in-flight calls. Verify exact-route delivery settlement across enrollments before re-enabling even the same route. Re-enrollment starts a fresh brief and recent context and preserves standing preferences, pause state, and both cutoffs.
 
-### Telemetry and evals
+For revocation, exclude the exact route and keep it excluded through worker exit, Fallback drain, and delivery settlement checks. Suppress any unsent Agent reply through the delivery owner. Preserve shared backoff and late provider evidence. A possible submission without a provider ID stays uncertain with zero further POSTs and blocks restoration. Reconcile known provider IDs read-only. A legacy sender requires Fixed, terminal turns, stopped old workers, and legacy no-POST states. Rollback to the pre-Agentification backend serves Fixed. [Cutover and rollback runbook](https://github.com/tbd-knows/server/blob/dcd9bc26a119ca311e56228fb3211f699e5541cd/docs/agent-service/backend.md#cutover-and-rollback)
 
-Correlate inbound, attempt, config, terminal outcome, and outbound IDs. Track Agent progress independently of Messaging health. Measure queue, context, inference, commit, and delivery time, including cold wake. The shipped Messaging cold-wake baseline was 34.27 seconds from source to acceptance and observed send. Track known usage across retries and failed turns, and flag possibly billed attempts with missing usage. Report API spend per useful reply.
-
-Replay the same versioned multi-turn cases through every candidate model. Hard-fail privacy, authority, and durable state errors. Grade grounded comparisons, a recommendation when facts suffice, a material question when needed, honest no-fit, and preference reuse. Count fallback as a miss on nominal turns. Tune context budgets, skew, deadlines, brief expiry, and numeric acceptance thresholds with measured runs before declaring the hosted pilot a pass.
+Both founders approve merging under the repository rules. With separate rollout approval, record the exact deployed harness and model. Both founders use their approved threads naturally and return later. Verify warm response and cold ingress separately. Recover acknowledged work after its inference deadline. An ordinary turn settles once with fallback. An eligible local control in Agent settles once with the committed effect. Record any extra turn required to resume shopping after a standing correction. Track provider acceptance, observed send, and actual handset receipt separately. Verify safe Fallback and rollback. [Repository rules](https://github.com/tbd-knows/server/blob/dcd9bc26a119ca311e56228fb3211f699e5541cd/AGENTS.md) · [Hosted checks](https://linear.app/apt-knows/issue/TBD-24)
 
 ## End Goal
 
-Two enrolled Users can text a useful personal commerce assistant, carry a brief across turns, and reuse or change a standing preference. TBD can trace each eligible inbound to one linked reply, measure its quality and cost, and safely disable Agent.
-
-| Check | Required evidence |
+| Gate | Evidence to close it |
 | --- | --- |
-| Identity and replay | A second approved route stays Fixed. Duplicate inbound and lock-wait races preserve one outcome. Unjoined and seed-only identities create no Agent work. |
-| Context and controls | Show a resumed brief, gift exception, saved preference reuse, no-match forget after deadline, and isolation across Users. Assert provider payloads for future turns, unseen questions, late input, and blocked credentials. |
-| Reliability | Cover hung inference, stale grant, uncertain commit, revocation during shared backoff, and guarded rollback. Join, webhook intake, delivery, and contact card regressions pass. |
-| Hosted | Confirm same-thread handset receipt on both routes. Track provider acceptance and observed send separately. For already-ACKed work recovered after its inference deadline, an ordinary turn settles once with fallback and an eligible control still applies once. |
+| Eval System qualification | Repeatable controlled runner, qualified judges and rubric version, failure-detection controls, and one bounded synthetic provider comparison with an auditable report |
+| Baseline Harness acceptance | A pinned candidate passes offline hard checks, essential journeys, held-out improvement, protected scenario floors, and the agreed latency and spend bar |
+| Hosted acceptance | Both founder threads show natural identity and continuity, a grounded choice, and an authorized preference reused, corrected, and forgotten. Confirm handset receipt and guard-compatible recovery on the deployed revision. |
 
 ## Non-Goals
 
-Cross-Entity orchestration, proactive work, catalog search, checkout, payment execution, and fulfillment. Additional channels, client UI, per-Entity compute or keys, arbitrary tool execution, and separate worker deployments or a queue broker.
+A2B/A2A and proactive work, live catalog search, seller contact, checkout, payment and status execution, fulfillment, multiple active briefs, additional channels, per-Entity compute, and new production services. The eval system has no hosted scheduler, dashboard, automatic promotion, live traffic grader, or generalized simulation engine. Future Orchestration can reuse collection and trial identity, evidence references, verdicts, and comparison rules with its own authority and outcomes.
 
 ## References
 
-- [Agent Service project](https://linear.app/apt-knows/project/agent-service-e8946bced971/overview) · [TBD v1 Product Experience](https://app.notion.com/p/3fa726cebd9080d2a096deed0fc4d440) · [Tech Hub](https://app.notion.com/p/3cb726cebd9080be90cdd38c5f2125ad)
-- [User Service design](../user-service/design.md) · [Messaging design](../messaging-service/design.md) · [Hosted Messaging evidence](../messaging-service/hosted-pilot-evidence.md#quietwake--passed)
-- [Postgres transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html) · [Render deploy sequence](https://render.com/docs/deploys#zero-downtime-deploys) · [Render Free wake](https://render.com/docs/free#spinning-down-on-idle)
-- [OpenAI SDK retries](https://github.com/openai/openai-python#retries) · [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data)
+- [Agent Service project](https://linear.app/apt-knows/project/agent-service-e8946bced971/overview) · [Original design review](https://linear.app/apt-knows/issue/TBD-26) · [Agentification follow-up](https://linear.app/apt-knows/issue/TBD-28)
+- [User Service design](https://github.com/tbd-knows/server/blob/dcd9bc26a119ca311e56228fb3211f699e5541cd/docs/user-service/design.md) · [Messaging Service design](https://github.com/tbd-knows/server/blob/dcd9bc26a119ca311e56228fb3211f699e5541cd/docs/messaging-service/design.md)
+- [Eval and hill-climb protocol](https://linear.app/apt-knows/document/agentification-eval-and-hill-climb-protocol-f5210bf6ac18) · [Anthropic agent evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) · [OpenAI evaluation best practices](https://developers.openai.com/api/docs/guides/evaluation-best-practices)
