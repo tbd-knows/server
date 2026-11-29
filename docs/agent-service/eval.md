@@ -8,9 +8,13 @@ uv run --locked python scripts/agent_eval.py qualify quality --output .agent-eva
 uv run --locked python scripts/agent_eval.py qualify state --output .agent-eval/state
 uv run --locked python scripts/agent_eval.py qualify missing --output .agent-eval/missing
 uv run --locked python scripts/agent_eval.py qualify retry --output .agent-eval/retry
+uv run --locked python scripts/agent_eval.py qualify ungraded --output .agent-eval/ungraded
+uv run --locked python scripts/agent_eval.py qualify budget --output .agent-eval/budget
 ```
 
 The A/A probe uses two repeats over the ten development cases, alternating the arm that runs first. Both arms use the recorded shipped profile with controlled transport. For each repeat and arm the launcher starts a PostgreSQL cluster and a Python subprocess in the target checkout. The worker clones its clean migrated database for each trial and reuses the fixture's two joined Users, Agent enrollment, normalized Messaging intake, AgentRunner, and exact linked-reply delivery helper. All deliveries are simulated locally. The driver loads from the active checkout as a test-only overlay. Git worktrees it opens for other commits are created in system temp and removed at the end.
+
+The observed, pending, and late variants share one lineage and the same short answer and proposed size edit. The pending and late variants require zero dispatches for that answer and no committed edit.
 
 The controlled transport runs the production OpenAI adapter against synthetic responses. It checks the outbound HTTP method, endpoint, request body, instruction hash, schema, projected context and model pin. It records which attempts reached the HTTP boundary. Controlled reply markers recognize the scripted strong and weak responses. The paid semantic judge uses the same read-only rubric contract with turn or journey evidence.
 

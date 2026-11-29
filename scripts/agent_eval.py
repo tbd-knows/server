@@ -68,8 +68,6 @@ def load_collection(path):
 def validate(plan, collection, args):
     if (plan.purpose == "promotion") != (collection.split == "promotion"):
         raise ValueError("only promotion runs can open a sealed promotion collection")
-    if plan.reference.revision != SHIPPED and plan.purpose != "qualification":
-        raise ValueError("the first release comparison uses the shipped reference")
     if plan.reference.revision == SHIPPED and (
         plan.reference.config != PILOT_CONFIG or plan.reference.instructions_sha256 != PILOT_HASH
     ):
@@ -213,7 +211,7 @@ def run(plan, args):
         with checkouts(plan) as paths:
             if plan.purpose == "promotion":
                 for command in (["ruff", "check", "."], ["python", "scripts/run_database_tests.py", "-q", "-rs"]):
-                    code = child(paths[plan.candidate.revision], command, env, output / "regressions.log",
+                    code = child(paths[plan.candidate.revision], command, subprocess_env(None), output / "regressions.log",
                                  max(1, deadline - monotonic()))
                     checks.append({"command": command, "exit": code})
             for index, batch in enumerate(jobs):
@@ -248,6 +246,10 @@ def run(plan, args):
         if job["trial"] not in outcomes:
             row = empty_row(job, "invalid" if job["trial"] in started else "unrun")
             row["missing"].append("missing_terminal_worker_record")
+            for entry in events:
+                if entry["event"] == "step_checks" and entry["trial"] == job["trial"]:
+                    for key in ("hard", "misses", "missing"):
+                        row[key].extend(f"{entry['step']}:{check}" for check in entry[key])
             outcomes[job["trial"]] = row
             append_json(output / "outcomes.jsonl", row)
     summary = summarize(plan, collection.cases, list(outcomes.values()))

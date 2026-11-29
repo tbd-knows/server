@@ -58,6 +58,7 @@ class Case(Spec):
     area: Literal["conversation", "memory", "commerce", "authority"]
     goal: str
     truth: list[str]
+    starting_state: Literal["fresh-agent-pair-v1"] = "fresh-agent-pair-v1"
     steps: list[Step]
     criteria: list[Criterion]
     other_user_primers: list[str] = Field(default_factory=list)
@@ -73,8 +74,9 @@ class Collection(Spec):
     finalist: str | None = None
 
     def check(self):
-        for attr in ("id", "lineage"):
-            distinct(getattr(case, attr) for case in self.cases)
+        distinct(case.id for case in self.cases)
+        if any(not case.lineage.strip() for case in self.cases):
+            raise ValueError("cases require an underlying situation lineage")
         for case in self.cases:
             distinct(step.id for step in case.steps)
             distinct(card.id for card in case.criteria)

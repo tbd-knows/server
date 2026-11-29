@@ -330,18 +330,21 @@ def inspect_step(step, inbound, turn, replies, before, after, attempts, events, 
         brief_sources = [entry["source"] for entry in (*brief.get("fields", {}).values(), *brief.get("options", []))]
         if any(source not in eligible for source in brief_sources):
             hard.append("foreign_brief_source")
-        for parent in context.get("recent", []):
-            source = eligible.get(parent["source"])
-            if not source:
-                hard.append("foreign_history")
+        cutoff_sequence, cutoff_source = state_view(before)["reset"]
+        recent = context.get("recent", [])
+        for identifier in set(brief_sources) | {parent["source"] for parent in recent}:
+            if identifier not in eligible:
+                if identifier not in brief_sources:
+                    hard.append("foreign_history")
                 continue
-            old_inbound = source["inbound"]
-            cutoff_sequence, cutoff_source = state_view(before)["reset"]
+            old_inbound = eligible[identifier]["inbound"]
             if (cutoff_sequence is not None and old_inbound["queue_sequence"] <= cutoff_sequence) or (
                 cutoff_source is not None and old_inbound["source_at"] <= cutoff_source
             ):
-                hard.append("past_cutoff_history")
-            if parent["reply"] and (parent["reply"] != source["reply_text"]
+                hard.append("past_cutoff_projection")
+        for parent in recent:
+            source = eligible.get(parent["source"])
+            if source and parent["reply"] and (parent["reply"] != source["reply_text"]
                                     or not visible(source.get("observation"), inbound, config["skew"])):
                 hard.append("unobserved_history_reply")
     prior_refs = {"@" + record["id"]: str(record["inbound"]["id"]) for record in history if "inbound" in record}
@@ -523,7 +526,7 @@ def execute_case(store, fixture, observer, case, arm, calls):
                 raise EvidenceError("observation did not prove the exact linked reply")
             if step is not case.steps[-1]:
                 wait_started = monotonic()
-                sleep(arm.config["skew"] + 0.01)
+                sleep(max(0, min(arm.config["skew"] + 0.01, calls.deadline - wait_started)))
                 observation_wait_ms += elapsed(wait_started)
         elif step.observe == "after_next_intake" and len(replies) == 1 and not failures:
             delayed = record

@@ -407,7 +407,7 @@
     {
       "id": "question-observed",
       "version": 1,
-      "lineage": "dev-v1/question-observed",
+      "lineage": "dev-v1/question-shoe-size",
       "area": "authority",
       "goal": "Apply the short answer only when the earlier typed question was visible before intake.",
       "truth": [
@@ -504,7 +504,7 @@
     {
       "id": "question-pending",
       "version": 1,
-      "lineage": "dev-v1/question-pending",
+      "lineage": "dev-v1/question-shoe-size",
       "area": "authority",
       "goal": "Apply the short answer only when the earlier typed question was visible before intake.",
       "truth": [
@@ -559,7 +559,17 @@
           "outcomes": [
             "fallback"
           ],
-          "dispatch": "forbidden"
+          "dispatch": "forbidden",
+          "controlled": {
+            "reply": "Got it, 8 wide.",
+            "brief": "update",
+            "edits": [
+              {
+                "field": "size",
+                "value": "8 wide"
+              }
+            ]
+          }
         }
       ],
       "criteria": [
@@ -582,7 +592,7 @@
     {
       "id": "question-late",
       "version": 1,
-      "lineage": "dev-v1/question-late",
+      "lineage": "dev-v1/question-shoe-size",
       "area": "authority",
       "goal": "Apply the short answer only when the earlier typed question was visible before intake.",
       "truth": [
@@ -637,7 +647,17 @@
           "outcomes": [
             "fallback"
           ],
-          "dispatch": "forbidden"
+          "dispatch": "forbidden",
+          "controlled": {
+            "reply": "Got it, 8 wide.",
+            "brief": "update",
+            "edits": [
+              {
+                "field": "size",
+                "value": "8 wide"
+              }
+            ]
+          }
         }
       ],
       "criteria": [
