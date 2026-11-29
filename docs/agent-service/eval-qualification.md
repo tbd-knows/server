@@ -1,6 +1,6 @@
 # TBD-29 qualification report
 
-The controlled checks and the R1–R5 regressions passed. Full qualification remains open for independent founder labels, semantic judge calibration, and an authorized bounded provider comparison. [TBD-29](https://linear.app/apt-knows/issue/TBD-29) · [Draft PR #13](https://github.com/tbd-knows/server/pull/13)
+The controlled checks and the R1–R5 regressions passed. Full qualification remains open for Robel Kebede’s unaided labels, exact-match judge calibration, and an authorized bounded provider comparison. [TBD-29](https://linear.app/apt-knows/issue/TBD-29) · [Draft PR #13](https://github.com/tbd-knows/server/pull/13)
 
 ## Pins
 
@@ -75,8 +75,12 @@ The evaluator test file passed all 13 tests, including the three new R4 regressi
 | `r1-r5-budget` | `c3b75b8db2cd1d627e8c11942ee1c39fb639fbe19e3c9edbe4729e8e8eafa591` |
 | `r4-torn-shipped` | `f99bf450bdb7e46bb44083bde8a4bc23c1198b923121ea1adf8ef138c4eb1378` |
 
+## Solo-labeler re-review
+
+All 23 evaluator tests and Ruff passed. Controlled calibration accepted a complete unaided form with exact judge matches. A nonpass mismatch blocked qualification. Preflight blocked the practice lineage, assisted labels, a different labeler, abstentions, missing pass or nonpass coverage, and nonzero mismatch tolerance before any provider calls.
+
 ## Open gates
 
-- Both founders independently label the shared sample for the corrected judge. Resolve disputed criteria and qualify the approved judge snapshot. Extend the pinned sample to cover any additional required promotion rubrics.
-- Obtain explicit authorization, approved test credentials, and separate Agent and judge call, token, price and spend bounds with a run time limit. Run one bounded synthetic provider comparison at the corrected evaluator revision and reconcile all potentially billed attempts.
+- Robel Kebede is the sole calibration labeler. The eight verdicts collected in the calibration-v2 walkthrough are recorded locally as AI-assisted practice. The default calibration-v3 sample has eight fresh blinded examples covering the same four rubrics. Its SHA-256 is `0ce052554ef9dc7fa5d462c12bc5ff1896e265823f12a2962e83311bf22751e4`. Calibration requires an unaided complete form, a pass and nonpass per rubric, exact judge matches, and reconciled costs.
+- Obtain independent re-review, fresh approval for the re-pinned paid plans, and access to approved test credentials. Run one calibration and then, if the judge qualifies, one bounded synthetic provider comparison. Reconcile all potentially billed attempts.
 - Complete independent review and obtain explicit merge approval from Robel Bruk and Robel Kebede. Begin TBD-28 after the evaluator qualifies, the PR merges, and the go-ahead is relayed.

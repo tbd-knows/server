@@ -1,5 +1,6 @@
 """Controlled regressions for independent review of the offline Agent evaluator."""
 
+from collections import Counter
 from contextlib import nullcontext
 import json
 from pathlib import Path
@@ -13,9 +14,10 @@ import pytest
 with pytest.MonkeyPatch.context() as imports:
     imports.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
     import agent_eval as driver
-    from agent_eval_calibration import Sample, rubric_coverage
+    from agent_eval_calibration import Sample, calibrate_judge, rubric_coverage
     from agent_eval_runtime import JUDGE_VERSION, Calls, empty_row, grade_case, inspect_step
-    from agent_eval_spec import ImprovementTarget, append_json, required_rubrics, sha, summarize
+    from agent_eval_spec import ImprovementTarget, append_json, required_rubrics, rubric_hash, sha, summarize
+    from tbd_server.agent.adapter import Generation
 
 
 @pytest.fixture
@@ -90,13 +92,15 @@ def promotion(cases, collection, tmp_path, monkeypatch):
 
 def test_promotion_preflight_requires_matching_qualified_rubrics(promotion):
     sealed, args, plan_data = promotion
-    sample = Sample.model_validate_json(driver.CALIBRATION.read_bytes())
-    selected = [example for example in sample.examples if example.criterion in ("recall", "choice")]
+    selected = [
+        SimpleNamespace(criterion=card.id, rubric=card.rubric, at=card.at, lineage=f"mock/{card.id}/{number}")
+        for case in sealed.cases for card in case.criteria for number in (1, 2)
+    ]
     evidence = [
-        {"flags": {"agreed": 1, "exact": 1}, "founder_consensus": verdict}
+        {"flags": {"exact": 1}, "human_verdict": verdict}
         for verdict in ("meets", "misses", "meets", "partial")
     ]
-    coverage = rubric_coverage(selected, evidence, maximum_misses=0)
+    coverage = rubric_coverage(selected, evidence)
     assert {key: entry["sha256"] for key, entry in coverage.items()} == required_rubrics(sealed.cases)
     report = {
         "qualified": True, "judge_model": plan_data["judge_model"], "judge": JUDGE_VERSION,
@@ -122,6 +126,129 @@ def test_promotion_preflight_requires_matching_qualified_rubrics(promotion):
     coverage["choice"]["qualified"] = False
     with pytest.raises(ValueError, match="promotion rubric choice lacks matching qualification"):
         driver.validate(save(), sealed, args)
+
+
+def test_fresh_calibration_sample_covers_the_same_rubrics_without_reusing_lineage(collection):
+    practice = Sample.model_validate_json(driver.PRACTICE_CALIBRATION.read_bytes())
+    fresh = Sample.model_validate_json(driver.CALIBRATION.read_bytes())
+    assert fresh.version == 3
+    assert Counter(example.criterion for example in fresh.examples) == {
+        "acknowledgment": 2, "recall": 2, "choice": 2, "revocation-outcome": 2,
+    }
+    assert {example.lineage for example in fresh.examples}.isdisjoint(
+        {example.lineage for example in practice.examples} | {case.lineage for case in collection.cases}
+    )
+    assert {example.criterion: rubric_hash(example.rubric, example.at) for example in fresh.examples} == {
+        example.criterion: rubric_hash(example.rubric, example.at) for example in practice.examples
+    }
+
+
+@pytest.fixture
+def solo_calibration(tmp_path, monkeypatch, cases):
+    examples, labels = [], {}
+    for case_name in ("tone-return", "recall-intro", "grounded-choice", "revoked-turn"):
+        card = cases[case_name].criteria[0]
+        for number, verdict in enumerate(("meets", "partial")):
+            case_id = f"stub-{card.id}-{number}"
+            examples.append({
+                "id": case_id, "lineage": f"test/{case_id}", "criterion": card.id,
+                "rubric": card.rubric, "at": "current", "goal": "Test calibration plumbing.",
+                "truth": ["Synthetic test."], "evidence": [{"id": "current"}],
+            })
+            labels[case_id] = verdict
+    sample = {"id": "calibration-stub", "version": 1, "examples": examples}
+    fixture = tmp_path / "sample.json"
+    form_path = tmp_path / "robel-kebede.json"
+    plan_path = tmp_path / "plan.json"
+    args = SimpleNamespace(plan=plan_path, labels=tmp_path, output=tmp_path / "run", authorize_paid="controlled")
+    rate = {"input_tokens_per_call": 5000, "input_microusd_per_million": 10, "output_microusd_per_million": 10}
+
+    def prepare(change=None):
+        fixture.write_text(json.dumps(sample))
+        checksum = sha(fixture.read_bytes())
+        form = {"sample_sha256": checksum, "labeler": "robel-kebede", "method": "unaided-human", "labels": labels}
+        plan = {
+            "sample_sha256": checksum, "judge_model": "test-judge-2026-01-01", "max_seconds": 30,
+            "maximum_misses": 0, "paid": {"approval": args.authorize_paid,
+                                         "agent": {**rate, "calls": 1, "cap_microusd": 8},
+                                         "judge": {**rate, "calls": 8, "cap_microusd": 8}},
+        }
+        if change:
+            change(form, plan)
+        form_path.write_text(json.dumps(form))
+        plan_path.write_text(json.dumps(plan))
+
+    monkeypatch.setenv("TBD_EVAL_OPENAI_API_KEY", "controlled-preflight-only")
+    return args, fixture, sample, labels, prepare
+
+
+@pytest.mark.parametrize("changed", [False, True], ids=["exact", "nonpass-mismatch"])
+def test_single_unaided_form_requires_exact_judge_match(solo_calibration, monkeypatch, changed):
+    args, fixture, _, labels, prepare = solo_calibration
+    prepare()
+    verdicts = labels.copy()
+    if changed:
+        verdicts["stub-choice-1"] = "misses"
+    called = []
+
+    async def judge(calls, role, request, timeout):
+        assert role == "judge" and timeout == 20
+        evidence = json.loads(request.context)
+        case_id = evidence["case_id"]
+        called.append(case_id)
+        assert "human_verdict" not in evidence and "labels" not in evidence
+        calls.rows.append({"verified": True, "microusd": 1, "response_model": request.model})
+        criterion, = evidence["cards"]
+        return Generation(output=json.dumps({"grades": [{
+            "case_id": case_id, "step": "current", "criterion_id": criterion["criterion_id"],
+            "evidence_ref": "current", "verdict": verdicts[case_id], "reason": "Controlled verdict.",
+        }]}))
+
+    monkeypatch.setattr(Calls, "run", judge)
+    assert calibrate_judge(args, fixture, driver.RUBRIC_VERSION, {}) == int(changed)
+    assert called == list(labels)
+    report = driver.read_json(args.output / "summary.json")
+    assert report["labeler"] == "robel-kebede" and report["label_method"] == "unaided-human"
+    assert report["qualified"] is not changed
+    coverage = report["rubric_coverage"]["choice"]
+    assert coverage["agreed_pass"] == 1 and coverage["agreed_nonpass"] == 1 - int(changed)
+    assert report["counts"]["miss"] == int(changed)
+
+
+@pytest.mark.parametrize(("block", "message"), [
+    ("other-labeler", "robel-kebede"),
+    ("assisted-labels", "unaided-human"),
+    ("practice-lineage", "practice examples are ineligible"),
+    ("abstain", "resolve human abstentions"),
+    ("no-pass", "requires a human pass and nonpass"),
+    ("no-nonpass", "requires a human pass and nonpass"),
+    ("tolerance", "maximum_misses"),
+])
+def test_solo_calibration_rejects_ineligible_label_evidence_before_spend(solo_calibration, monkeypatch, block, message):
+    args, fixture, sample, labels, prepare = solo_calibration
+    if block == "practice-lineage":
+        practice = Sample.model_validate_json(driver.PRACTICE_CALIBRATION.read_bytes())
+        sample["examples"][0]["lineage"] = practice.examples[0].lineage
+    if block == "abstain":
+        labels["stub-choice-1"] = "abstain"
+    if block == "no-pass":
+        labels["stub-choice-0"] = "misses"
+    if block == "no-nonpass":
+        labels["stub-choice-1"] = "meets"
+
+    def change(form, plan):
+        if block == "other-labeler":
+            form["labeler"] = "robel-bruk"
+        if block == "assisted-labels":
+            form["method"] = "ai-assisted-practice"
+        if block == "tolerance":
+            plan["maximum_misses"] = 1
+
+    prepare(change)
+    monkeypatch.setattr(Calls, "run", lambda *args: pytest.fail("preflight attempted a provider call"))
+    with pytest.raises(ValueError, match=message):
+        calibrate_judge(args, fixture, driver.RUBRIC_VERSION, {})
+    assert not args.output.exists()
 
 
 def test_paid_preflight_reserves_all_windows_including_feedback_and_journey(cases, collection, promotion):

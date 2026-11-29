@@ -21,7 +21,8 @@ from run_database_tests import disposable_database
 DRIVER = Path(__file__).resolve()
 ROOT = DRIVER.parents[1]
 DEV = ROOT / "tests/fixtures/agent_eval/development-v2.json"
-CALIBRATION = ROOT / "tests/fixtures/agent_eval/calibration-v2.json"
+CALIBRATION = ROOT / "tests/fixtures/agent_eval/calibration-v3.json"
+PRACTICE_CALIBRATION = ROOT / "tests/fixtures/agent_eval/calibration-v2.json"
 RUBRIC_VERSION = "agent-improvement-rubrics-v2"
 METRICS_VERSION = "paired-useful-and-hard-gates-v2"
 RUNNER_VERSION = "disposable-postgres-agent-v2"
@@ -388,7 +389,7 @@ def main():
     compare.add_argument("--collection", type=Path)
     compare.add_argument("--calibration-report", type=Path)
     compare.add_argument("--authorize-paid")
-    calibrate = commands.add_parser("calibrate", help="compare the paid judge with independent founder labels")
+    calibrate = commands.add_parser("calibrate", help="compare the paid judge with Robel Kebede's unaided labels")
     calibrate.add_argument("plan", type=Path)
     calibrate.add_argument("--sample", type=Path, default=CALIBRATION)
     calibrate.add_argument("--labels", type=Path, required=True)

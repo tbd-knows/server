@@ -9,7 +9,6 @@ from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 BUILD_BASE = "e5d1aa6f67244b61fac17307adcb31f07aac765c"
 DESIGN = "e5d1aa6f67244b61fac17307adcb31f07aac765c"
 SHIPPED = "dcd9bc26a119ca311e56228fb3211f699e5541cd"
-FOUNDER_IDS = {"robel-bruk", "robel-kebede"}
 CONTROLLED_JUDGE = "controlled-v2"
 Verdict = Literal["meets", "partial", "misses", "abstain"]
 GRADE_RANK = {"misses": 0, "partial": 1, "meets": 2}
