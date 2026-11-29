@@ -1,7 +1,10 @@
 """Controlled regressions for independent review of the offline Agent evaluator."""
 
+from contextlib import nullcontext
 import json
 from pathlib import Path
+import subprocess
+import sys
 from time import monotonic
 from types import SimpleNamespace
 
@@ -172,11 +175,7 @@ def test_unrelated_price_win_does_not_promote_a_name_recall_tie(promotion, crite
     assert summarize(frozen, sealed.cases, rows)["decision"] == "reject_thresholds"
 
 
-@pytest.mark.parametrize("ambiguous", [False, True], ids=["completed-charges", "inflight-dispatches"])
-def test_interrupted_trial_recovers_agent_and_judge_spend_by_attempt_id(tmp_path, ambiguous):
-    trial = "1:candidate:recall-intro"
-    scheduled = [{"trial": trial, "case": "recall-intro", "arm": "candidate", "repeat": 1}]
-    journal = tmp_path / "attempts.jsonl"
+def log_interrupted_trial(journal, trial, ambiguous):
     append_json(journal, {"event": "trial_started", "trial": trial})
     for role, cost in (("agent", 17), ("judge", 5)):
         finished = {"trial": trial, "role": role, "attempt_id": f"{role}-1", "request_sha256": "unchanged-request"}
@@ -189,6 +188,14 @@ def test_interrupted_trial_recovers_agent_and_judge_spend_by_attempt_id(tmp_path
             append_json(journal, {**pending, "event": "http_request", "possibly_billed": True})
         if role == "agent":
             append_json(journal, {**finished, "attempt_id": "agent-unstarted", "event": "call_entered"})
+
+
+@pytest.mark.parametrize("ambiguous", [False, True], ids=["completed-charges", "inflight-dispatches"])
+def test_interrupted_trial_recovers_agent_and_judge_spend_by_attempt_id(tmp_path, ambiguous):
+    trial = "1:candidate:recall-intro"
+    scheduled = [{"trial": trial, "case": "recall-intro", "arm": "candidate", "repeat": 1}]
+    journal = tmp_path / "attempts.jsonl"
+    log_interrupted_trial(journal, trial, ambiguous)
     assert not (tmp_path / "outcomes.jsonl").exists()
     row, = driver.recover_outcomes(scheduled, tmp_path, driver.read_jsonl(journal))
     assert row["status"] == "invalid" and row["missing"] == ["missing_terminal_worker_record"]
@@ -197,6 +204,63 @@ def test_interrupted_trial_recovers_agent_and_judge_spend_by_attempt_id(tmp_path
         assert row[f"{role}_known_microusd"] == charge
         assert row[f"{role}_unresolved_calls"] == int(ambiguous)
         assert row[f"{role}_microusd"] == (None if ambiguous else charge)
+
+
+@pytest.mark.parametrize("ambiguous", [False, True], ids=["completed-charges", "inflight-dispatches"])
+def test_torn_terminal_append_preserves_fragment_and_writes_incomplete_summary(tmp_path, monkeypatch, cases, ambiguous):
+    frozen = plan().model_copy(update={"cases": ["grounded-choice", "recall-intro"], "repeats": 1})
+    output = tmp_path / "run"
+    outcomes = output / "outcomes.jsonl"
+    args = SimpleNamespace(collection=None, output=output)
+    interrupted = "1:reference:recall-intro"
+    # Exit the writer mid-character after a prior terminal record and an intact attempt ledger.
+    fragment = ('{"trial":"' + interrupted + '","grades":[{"reason":"').encode() + b"\xe2\x80"
+    intact = []
+
+    def child(_path, command, _env, _log, _timeout):
+        for job in driver.read_json(Path(command[-1]))["jobs"]:
+            if job["trial"] == interrupted:
+                log_interrupted_trial(output / "attempts.jsonl", interrupted, ambiguous)
+                return subprocess.run([
+                    sys.executable, "-c", "import os, sys; fd = os.open(sys.argv[1], os.O_WRONLY | os.O_APPEND); "
+                    "os.write(fd, bytes.fromhex(sys.argv[2])); os._exit(137)", str(outcomes), fragment.hex(),
+                ], check=False).returncode
+            criterion, = cases[job["case"]].criteria
+            row = empty_row(job, "graded")
+            row.update(useful=True, agent_microusd=0, judge_microusd=0, trial_ms=1,
+                       grades=[{"criterion_id": criterion.id, "verdict": "meets"}])
+            append_json(outcomes, row)
+            intact.append(row)
+        return 0
+
+    monkeypatch.setattr(driver, "checkouts", lambda _: nullcontext({frozen.reference.revision: tmp_path}))
+    monkeypatch.setattr(driver, "disposable_database", lambda: nullcontext("controlled"))
+    monkeypatch.setattr(driver, "child", child)
+    assert driver.run(frozen, args) == 1
+    report = driver.read_json(output / "summary.json")
+    assert report["decision"] == "incomplete" and report["totals"] == {"win": 0, "loss": 0, "tie": 1, "incomplete": 1}
+    assert report["outcome_fragments"] == ["outcomes.jsonl.worker-0.partial"]
+    assert (output / report["outcome_fragments"][0]).read_bytes() == fragment
+    assert outcomes.read_bytes().endswith(b"\n")
+    rows = driver.read_jsonl(outcomes)
+    assert len(rows) == 4 and [row for row in rows if row["trial"] != interrupted] == intact
+    recovered, = [row for row in report["trials"] if row["trial"] == interrupted]
+    assert recovered["status"] == "invalid" and recovered["missing"] == ["missing_terminal_worker_record"]
+    assert all(recovered[key] == rows[-1][key] for key in recovered if key != "verdicts")
+    for role, charge in (("agent", 17), ("judge", 5)):
+        assert recovered[f"{role}_known_microusd"] == charge
+        assert recovered[f"{role}_unresolved_calls"] == int(ambiguous)
+        assert recovered[f"{role}_microusd"] == (None if ambiguous else charge)
+
+
+def test_malformed_complete_outcome_fails_closed(tmp_path):
+    outcomes = tmp_path / "outcomes.jsonl"
+    malformed = b'{"trial": "broken",}\n'
+    outcomes.write_bytes(malformed)
+    with pytest.raises(json.JSONDecodeError):
+        driver.recover_outcomes([], tmp_path, [])
+    assert outcomes.read_bytes() == malformed
+    assert not list(tmp_path.glob("*.partial"))
 
 
 @pytest.mark.parametrize("count", [0, 1], ids=["expected-zero", "unexpected-missing"])

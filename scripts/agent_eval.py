@@ -202,7 +202,26 @@ def schedule(plan, collection):
     return jobs
 
 
+def preserve_terminal_fragment(output, writer):
+    path = output / "outcomes.jsonl"
+    if not path.exists():
+        return
+    with path.open("r+b") as stream:
+        if stream.seek(0, os.SEEK_END) == 0:
+            return
+        stream.seek(-1, os.SEEK_END)
+        if stream.read(1) == b"\n":
+            return
+        stream.seek(0)
+        intact, separator, fragment = stream.read().rpartition(b"\n")
+        # A newline commits the record. Preserve the original bytes before reopening the append boundary.
+        with (output / f"outcomes.jsonl.{writer}.partial").open("xb") as saved:
+            saved.write(fragment)
+        stream.truncate(len(intact) + len(separator))
+
+
 def recover_outcomes(scheduled, output, events):
+    preserve_terminal_fragment(output, "recovery")
     outcomes = {row["trial"]: row for row in read_jsonl(output / "outcomes.jsonl")}
     by_trial = {}
     for event in events:
@@ -282,9 +301,12 @@ def run(plan, args):
                 assignment = output / f"worker-{index}.json"
                 write_json(assignment, {"jobs": batch, "deadline": deadline, "allowance": allowance})
                 with disposable_database() as url:
-                    code = child(paths[arm.revision], ["python", str(DRIVER), "_worker", str(assignment)],
-                                 {**env, "TEST_DATABASE_URL": url}, output / "workers.log",
-                                 max(1, deadline - monotonic() + 1))
+                    try:
+                        code = child(paths[arm.revision], ["python", str(DRIVER), "_worker", str(assignment)],
+                                     {**env, "TEST_DATABASE_URL": url}, output / "workers.log",
+                                     max(1, deadline - monotonic() + 1))
+                    finally:
+                        preserve_terminal_fragment(output, f"worker-{index}")
                     if code:
                         append_json(output / "attempts.jsonl", {"event": "worker_error", "batch": index, "exit": code})
     except (OSError, subprocess.SubprocessError, ValueError, SystemExit) as error:
@@ -292,6 +314,7 @@ def run(plan, args):
                                                "detail": str(error)})
     events = read_jsonl(output / "attempts.jsonl")
     outcomes = recover_outcomes(scheduled, output, events)
+    fragments = sorted(path.name for path in output.glob("outcomes.jsonl.*.partial"))
     summary = summarize(plan, collection.cases, outcomes)
     if plan.purpose == "promotion" and (len(checks) != 2 or any(check["exit"] for check in checks)):
         if summary["decision"] != "reject_hard_failure":
@@ -302,12 +325,15 @@ def run(plan, args):
         "build_base": BUILD_BASE, "design": DESIGN, "shipped": SHIPPED,
         "reference": plan.reference.revision, "candidate": plan.candidate.revision,
         "scheduled_judge_windows": frozen["scheduled_judge_windows"],
+        "outcome_fragments": fragments,
         "regressions": checks,
         "trials": [{k: v for k, v in row.items() if k != "grades"} | {
             "verdicts": {g["criterion_id"]: g["verdict"] for g in row["grades"]},
         } for row in outcomes],
     }
-    if any(row["event"] == "comparison_error" for row in events) and report["decision"] != "reject_hard_failure":
+    if (fragments or any(row["event"] == "comparison_error" for row in events)) and (
+        report["decision"] != "reject_hard_failure"
+    ):
         report["decision"] = "incomplete"
     write_json(output / "summary.json", report)
     print(json.dumps({"decision": report["decision"], **report["totals"], "report": str(output / "summary.json")}))

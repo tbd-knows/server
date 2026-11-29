@@ -232,7 +232,10 @@ def append_json(path, value):
 
 
 def read_jsonl(path):
-    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    if not path.exists():
+        return []
+    with path.open("rb") as stream:
+        return [json.loads(line) for line in stream]
 
 
 def assessment(row):
