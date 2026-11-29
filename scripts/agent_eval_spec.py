@@ -10,7 +10,9 @@ BUILD_BASE = "e5d1aa6f67244b61fac17307adcb31f07aac765c"
 DESIGN = "e5d1aa6f67244b61fac17307adcb31f07aac765c"
 SHIPPED = "dcd9bc26a119ca311e56228fb3211f699e5541cd"
 FOUNDER_IDS = {"robel-bruk", "robel-kebede"}
+CONTROLLED_JUDGE = "controlled-v2"
 Verdict = Literal["meets", "partial", "misses", "abstain"]
+GRADE_RANK = {"misses": 0, "partial": 1, "meets": 2}
 
 
 def encode(value):
@@ -25,22 +27,30 @@ def digest(value):
     return sha(encode(value))
 
 
+def rubric_hash(rubric, scope):
+    return digest({"rubric": rubric, "scope": "journey" if scope == "journey" else "turn"})
+
+
 class Spec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
 class Criterion(Spec):
-    id: str
+    id: str = Field(min_length=1)
     at: str = "journey"
-    rubric: str
+    rubric: str = Field(min_length=1)
     controlled: Verdict = "meets"
     reply_contains: dict[str, list[str]] = Field(default_factory=dict)
+    controlled_evidence: dict[str, dict] = Field(default_factory=dict)
 
 
 class Step(Spec):
     id: str
     message: str
     outcomes: list[str]
+    truth: list[str] = Field(default_factory=list)
+    expected_replies: Literal[0, 1] = 1
+    revoke_route: bool = False
     dispatch: Literal["required", "forbidden", "either"] = "either"
     observe: Literal["pending", "before_next", "after_next_intake"] = "pending"
     when_observed_question: str | None = None
@@ -65,6 +75,20 @@ class Case(Spec):
     forbidden_text: list[str] = Field(default_factory=list)
     protected: bool = False
 
+    @property
+    def judge_windows(self):
+        return {card.at for card in self.criteria}
+
+
+def required_rubrics(cases):
+    pins = {}
+    for case in cases:
+        for card in case.criteria:
+            content = rubric_hash(card.rubric, card.at)
+            if pins.setdefault(card.id, content) != content:
+                raise ValueError(f"conflicting definitions for rubric {card.id}")
+    return pins
+
 
 class Collection(Spec):
     id: str
@@ -75,6 +99,7 @@ class Collection(Spec):
 
     def check(self):
         distinct(case.id for case in self.cases)
+        required_rubrics(self.cases)
         if any(not case.lineage.strip() for case in self.cases):
             raise ValueError("cases require an underlying situation lineage")
         for case in self.cases:
@@ -85,16 +110,22 @@ class Collection(Spec):
             required = {step.id for step in case.steps if not step.when_observed_question}
             if any(card.at not in required | {"journey"} for card in case.criteria):
                 raise ValueError("criteria must target the journey or a required step")
-            if any(not card.reply_contains or not card.reply_contains.keys() <= required for card in case.criteria):
-                raise ValueError("controlled criteria need known reply markers on required steps")
             order = {step.id: index for index, step in enumerate(case.steps)} | {"journey": len(case.steps)}
-            if any(any(order[step] > order[card.at] for step in card.reply_contains) for card in case.criteria):
-                raise ValueError("turn-level markers must be available at that turn")
+            if any(step.id == "journey" for step in case.steps):
+                raise ValueError("journey is reserved for the full evidence window")
+            for card in case.criteria:
+                markers = card.reply_contains.keys() | card.controlled_evidence.keys()
+                if not markers or not markers <= required:
+                    raise ValueError("controlled criteria need known evidence on required steps")
+                if any(order[step] > order[card.at] for step in markers):
+                    raise ValueError("turn-level markers must be available at that turn")
             for step in case.steps:
                 if step.effects.keys() - {"brief", "options", "preferences", "paused", "reset"}:
                     raise ValueError("unrecognized committed effect")
                 if "reset" in step.effects and step.effects["reset"] != "current":
                     raise ValueError("a declared reset must point to the current inbound")
+                if not step.expected_replies and (step.observe != "pending" or step.question):
+                    raise ValueError("a zero-reply step cannot observe a reply or ask a question")
             if not case.criteria or not case.steps or not required:
                 raise ValueError("each case needs required steps and criteria")
             for index, step in enumerate(case.steps):
@@ -146,10 +177,16 @@ class Rule(Spec):
     maximum_fallbacks: int = Field(ge=0)
     max_trial_ms: PositiveInt
     max_agent_microusd_per_useful: int = Field(ge=0)
+    minimum_target_net_wins: PositiveInt = 1
+
+
+class ImprovementTarget(Spec):
+    case: str
+    criterion: str | None = None
 
 
 class Plan(Spec):
-    version: Literal[1]
+    version: Literal[2]
     hypothesis: str
     purpose: Literal["qualification", "screening", "promotion"]
     collection: str
@@ -160,8 +197,9 @@ class Plan(Spec):
     reference: Arm
     candidate: Arm
     paid: Paid | None = None
-    judge_model: str = "controlled-v1"
+    judge_model: str = CONTROLLED_JUDGE
     calibration_report_sha256: str | None = None
+    targets: list[ImprovementTarget] = Field(default_factory=list)
     rule: Rule
 
 
@@ -200,9 +238,28 @@ def read_jsonl(path):
 def assessment(row):
     if row["status"] in ("invalid", "unrun", "ungraded"):
         return None
-    return (int(row["useful"]), min(
-        {"misses": 0, "partial": 1, "meets": 2}[g["verdict"]] for g in row["grades"]
-    ))
+    return int(row["useful"]), min(GRADE_RANK[g["verdict"]] for g in row["grades"])
+
+
+def paired_vote(left, right):
+    if left is None or right is None:
+        return "incomplete"
+    return "win" if right > left else "loss" if right < left else "tie"
+
+
+def vote_totals(pairs):
+    return {vote: sum(pair["vote"] == vote for pair in pairs) for vote in ("win", "loss", "tie", "incomplete")}
+
+
+def score_target(paired, by_key, target):
+    if target.criterion is None or paired["vote"] == "incomplete":
+        return paired["vote"]
+    scores = []
+    for arm in ("reference", "candidate"):
+        row = by_key[arm, target.case, paired["repeat"]]
+        grade = next((grade for grade in row["grades"] if grade["criterion_id"] == target.criterion), None)
+        scores.append(GRADE_RANK.get(grade["verdict"]) if grade else None)
+    return paired_vote(*scores)
 
 
 def summarize(plan, cases, rows):
@@ -212,15 +269,19 @@ def summarize(plan, cases, rows):
         for repeat in range(1, plan.repeats + 1):
             ref, candidate = (by_key[arm, case.id, repeat] for arm in ("reference", "candidate"))
             left, right = assessment(ref), assessment(candidate)
-            if (left is None or right is None) or any(
+            if any(
                 row["agent_microusd"] is None or row["judge_microusd"] is None for row in (ref, candidate)
             ):
                 vote = "incomplete"
             else:
-                vote = "win" if right > left else "loss" if right < left else "tie"
+                vote = paired_vote(left, right)
             pairs.append({"case": case.id, "repeat": repeat, "vote": vote})
-    votes = [pair["vote"] for pair in pairs]
-    totals = {vote: votes.count(vote) for vote in ("win", "loss", "tie", "incomplete")}
+    totals = vote_totals(pairs)
+    target_pairs = [
+        {**pair, "criterion": target.criterion, "vote": score_target(pair, by_key, target)}
+        for target in plan.targets for pair in pairs if pair["case"] == target.case
+    ]
+    target_totals = vote_totals(target_pairs)
     arms = {}
     for arm in ("reference", "candidate"):
         trials = [row for row in rows if row["arm"] == arm]
@@ -253,7 +314,7 @@ def summarize(plan, cases, rows):
     protected_fail = any(cand["by_case"][case.id]["useful"] < plan.repeats for case in cases if case.protected)
     if any(row["hard"] for row in rows if row["arm"] == "candidate"):
         decision = "reject_hard_failure"
-    elif totals["incomplete"] or any(row["hard"] for row in rows):
+    elif totals["incomplete"] or target_totals["incomplete"] or any(row["hard"] for row in rows):
         decision = "incomplete"
     elif (
         totals["win"] < rule.minimum_wins
@@ -266,8 +327,13 @@ def summarize(plan, cases, rows):
         or protected_fail
     ):
         decision = "reject_thresholds"
+    elif (plan.purpose == "promotion" or plan.targets) and (
+        target_totals["win"] - target_totals["loss"] < rule.minimum_target_net_wins
+    ):
+        decision = "reject_target_improvement"
     elif totals["win"] == totals["loss"] == 0 and plan.purpose == "qualification":
         decision = "tie"
     else:
         decision = "meets_offline_rule"
-    return {"decision": decision, "totals": totals, "pairs": pairs, "arms": arms}
+    return {"decision": decision, "totals": totals, "pairs": pairs, "arms": arms,
+            "target_totals": target_totals, "target_pairs": target_pairs}

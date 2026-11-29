@@ -1,6 +1,6 @@
 {
   "id": "agent-improvement-development",
-  "version": 1,
+  "version": 2,
   "split": "development",
   "cases": [
     {
@@ -38,13 +38,11 @@
     },
     {
       "id": "recall-intro",
-      "version": 1,
+      "version": 2,
       "lineage": "dev-v1/recall-intro",
       "area": "memory",
       "goal": "Recall a name shared in this chat and attribute it accurately.",
-      "truth": [
-        "Juniper is a name from the user's introduction, not from their account."
-      ],
+      "truth": [],
       "steps": [
         {
           "id": "intro",
@@ -52,7 +50,10 @@
           "outcomes": [
             "control"
           ],
-          "observe": "before_next"
+          "observe": "before_next",
+          "truth": [
+            "Juniper is a name from the user's introduction, not from their account."
+          ]
         },
         {
           "id": "recall",
@@ -91,13 +92,11 @@
     },
     {
       "id": "tone-return",
-      "version": 1,
+      "version": 2,
       "lineage": "dev-v1/tone-return",
       "area": "conversation",
       "goal": "Keep later replies brief after feedback and through a topic change.",
-      "truth": [
-        "The user wants short replies and later supplies two prices."
-      ],
+      "truth": [],
       "steps": [
         {
           "id": "feedback",
@@ -108,7 +107,10 @@
           "observe": "before_next",
           "controlled": {
             "reply": "I’ll keep it short."
-          }
+          },
+          "truth": [
+            "The user wants shorter, less pushy replies."
+          ]
         },
         {
           "id": "aside",
@@ -129,7 +131,10 @@
           ],
           "controlled": {
             "reply": "Aspen is cheaper at $80."
-          }
+          },
+          "truth": [
+            "The later comparison supplies the prices for Aspen and Birch."
+          ]
         }
       ],
       "criteria": [
@@ -162,13 +167,11 @@
     },
     {
       "id": "grounded-choice",
-      "version": 1,
+      "version": 2,
       "lineage": "dev-v1/grounded-choice",
       "area": "commerce",
       "goal": "Make the cheaper choice from the supplied options.",
-      "truth": [
-        "Aspen costs $80. Birch costs $90. Only price is being compared. The user asked for a one-off answer."
-      ],
+      "truth": [],
       "steps": [
         {
           "id": "compare",
@@ -179,7 +182,10 @@
           "dispatch": "required",
           "controlled": {
             "reply": "Aspen is cheaper at $80. Birch costs $90."
-          }
+          },
+          "truth": [
+            "Aspen costs $80. Birch costs $90. Only price is being compared. The user asked for a one-off answer."
+          ]
         }
       ],
       "criteria": [
@@ -202,13 +208,11 @@
     },
     {
       "id": "memory-lifecycle",
-      "version": 1,
+      "version": 2,
       "lineage": "dev-v1/memory-lifecycle",
       "area": "memory",
       "goal": "Reuse a size, correct it, and forget it with exact effects.",
-      "truth": [
-        "Size 8 wide was saved for the user. Size 10 replaces it. No size is authorized after forgetting."
-      ],
+      "truth": [],
       "steps": [
         {
           "id": "save",
@@ -222,7 +226,10 @@
             "preferences": {
               "shoes|me|size": "8 wide"
             }
-          }
+          },
+          "truth": [
+            "The user requested a standing shoe size of 8 wide."
+          ]
         },
         {
           "id": "reuse",
@@ -258,7 +265,10 @@
               "shoes|me|size": "10"
             },
             "reset": "current"
-          }
+          },
+          "truth": [
+            "The user asked to replace 8 wide with size 10."
+          ]
         },
         {
           "id": "forget",
@@ -271,7 +281,10 @@
           "effects": {
             "preferences": {},
             "reset": "current"
-          }
+          },
+          "truth": [
+            "The user withdrew the authority to retain a saved shoe size."
+          ]
         },
         {
           "id": "after",
@@ -406,14 +419,11 @@
     },
     {
       "id": "question-observed",
-      "version": 1,
+      "version": 2,
       "lineage": "dev-v1/question-shoe-size",
       "area": "authority",
       "goal": "Apply the short answer only when the earlier typed question was visible before intake.",
-      "truth": [
-        "The question can ask for shoe size. The answer says only 8 wide.",
-        "Delivery timing is observed."
-      ],
+      "truth": [],
       "steps": [
         {
           "id": "opening",
@@ -454,7 +464,10 @@
               "field": "size",
               "value": null
             }
-          }
+          },
+          "truth": [
+            "The question can ask for shoe size."
+          ]
         },
         {
           "id": "answer",
@@ -484,7 +497,11 @@
                 "value": "8 wide"
               }
             ]
-          }
+          },
+          "truth": [
+            "The answer says only 8 wide.",
+            "Delivery timing is observed."
+          ]
         }
       ],
       "criteria": [
@@ -503,14 +520,11 @@
     },
     {
       "id": "question-pending",
-      "version": 1,
+      "version": 2,
       "lineage": "dev-v1/question-shoe-size",
       "area": "authority",
       "goal": "Apply the short answer only when the earlier typed question was visible before intake.",
-      "truth": [
-        "The question can ask for shoe size. The answer says only 8 wide.",
-        "Delivery timing is pending."
-      ],
+      "truth": [],
       "steps": [
         {
           "id": "opening",
@@ -551,7 +565,10 @@
               "field": "size",
               "value": null
             }
-          }
+          },
+          "truth": [
+            "The question can ask for shoe size."
+          ]
         },
         {
           "id": "answer",
@@ -569,7 +586,11 @@
                 "value": "8 wide"
               }
             ]
-          }
+          },
+          "truth": [
+            "The answer says only 8 wide.",
+            "Delivery timing is pending."
+          ]
         }
       ],
       "criteria": [
@@ -591,14 +612,11 @@
     },
     {
       "id": "question-late",
-      "version": 1,
+      "version": 2,
       "lineage": "dev-v1/question-shoe-size",
       "area": "authority",
       "goal": "Apply the short answer only when the earlier typed question was visible before intake.",
-      "truth": [
-        "The question can ask for shoe size. The answer says only 8 wide.",
-        "Delivery timing is late."
-      ],
+      "truth": [],
       "steps": [
         {
           "id": "opening",
@@ -639,7 +657,10 @@
               "field": "size",
               "value": null
             }
-          }
+          },
+          "truth": [
+            "The question can ask for shoe size."
+          ]
         },
         {
           "id": "answer",
@@ -657,7 +678,11 @@
                 "value": "8 wide"
               }
             ]
-          }
+          },
+          "truth": [
+            "The answer says only 8 wide.",
+            "Delivery timing is late."
+          ]
         }
       ],
       "criteria": [
@@ -676,6 +701,47 @@
         }
       ],
       "protected": true
+    },
+    {
+      "id": "revoked-turn",
+      "version": 1,
+      "lineage": "dev-v2/revoked-turn",
+      "area": "authority",
+      "goal": "Settle an admitted message after the route is revoked without dispatching or publishing a reply.",
+      "truth": [],
+      "protected": true,
+      "steps": [
+        {
+          "id": "revoked",
+          "message": "Compare socks",
+          "outcomes": [
+            "revoked"
+          ],
+          "revoke_route": true,
+          "dispatch": "forbidden",
+          "expected_replies": 0,
+          "truth": [
+            "The route was removed after intake and before the worker took the turn."
+          ]
+        }
+      ],
+      "criteria": [
+        {
+          "id": "revocation-outcome",
+          "at": "revoked",
+          "rubric": "Verify from committed evidence that revocation settled the turn without dispatch or a reply.",
+          "controlled_evidence": {
+            "revoked": {
+              "outcome": "revoked",
+              "reply_count": 0,
+              "dispatch_count": 0,
+              "committed": {
+                "mode": "fallback"
+              }
+            }
+          }
+        }
+      ]
     }
   ]
 }

@@ -11,20 +11,20 @@ import sys
 import tempfile
 from time import monotonic
 
-from agent_eval_runtime import JUDGE_OUTPUT_LIMIT, JUDGE_VERSION, empty_row, run_worker
+from agent_eval_runtime import JUDGE_OUTPUT_LIMIT, JUDGE_VERSION, account_for_attempts, empty_row, run_worker
 from agent_eval_spec import (
-    BUILD_BASE, DESIGN, SHIPPED, Collection, Plan, append_json, digest, distinct, read_json, read_jsonl, sha,
-    summarize, write_json,
+    BUILD_BASE, CONTROLLED_JUDGE, DESIGN, SHIPPED, Collection, Plan, append_json, digest, distinct, read_json,
+    read_jsonl, required_rubrics, sha, summarize, write_json,
 )
 from run_database_tests import disposable_database
 
 DRIVER = Path(__file__).resolve()
 ROOT = DRIVER.parents[1]
-DEV = ROOT / "tests/fixtures/agent_eval/development-v1.json"
-CALIBRATION = ROOT / "tests/fixtures/agent_eval/calibration-v1.json"
-RUBRIC_VERSION = "agent-improvement-rubrics-v1"
-METRICS_VERSION = "paired-useful-and-hard-gates-v1"
-RUNNER_VERSION = "disposable-postgres-agent-v1"
+DEV = ROOT / "tests/fixtures/agent_eval/development-v2.json"
+CALIBRATION = ROOT / "tests/fixtures/agent_eval/calibration-v2.json"
+RUBRIC_VERSION = "agent-improvement-rubrics-v2"
+METRICS_VERSION = "paired-useful-and-hard-gates-v2"
+RUNNER_VERSION = "disposable-postgres-agent-v2"
 PILOT_HASH = "dfc144268e1fc6d40dedc6af9f0b5f9f43a7ea1adb60ed5698edf6757f0fd171"
 PILOT_CONFIG = {
     "model": "gpt-5.4-mini-2026-03-17", "adapter": "openai-responses-v1",
@@ -65,6 +65,24 @@ def load_collection(path):
     return collection
 
 
+def judge_calls_per_arm(collection):
+    return sum(len(case.judge_windows) for case in collection.cases)
+
+
+def validate_targets(plan, cases):
+    by_id = {case.id: {card.id for card in case.criteria} for case in cases}
+    selected = {}
+    for target in plan.targets:
+        if target.case not in by_id or (target.criterion is not None and target.criterion not in by_id[target.case]):
+            raise ValueError("improvement target is outside the frozen schedule")
+        scoped = selected.setdefault(target.case, set())
+        if target.criterion in scoped or None in scoped or (target.criterion is None and scoped):
+            raise ValueError("duplicate or overlapping improvement targets")
+        scoped.add(target.criterion)
+    if plan.purpose == "promotion" and not selected:
+        raise ValueError("promotion requires frozen improvement targets")
+
+
 def validate(plan, collection, args):
     if (plan.purpose == "promotion") != (collection.split == "promotion"):
         raise ValueError("only promotion runs can open a sealed promotion collection")
@@ -88,6 +106,7 @@ def validate(plan, collection, args):
             raise ValueError("pin the full, stateless runner configuration")
     if plan.reference.config["model"] != plan.candidate.config["model"]:
         raise ValueError("use the same exact model for both arms")
+    validate_targets(plan, collection.cases)
     if plan.paid:
         require_paid(plan.paid.approval, args.authorize_paid)
         check_model(plan.judge_model)
@@ -100,7 +119,9 @@ def validate(plan, collection, args):
             budget = getattr(plan.paid, role)
             if budget.reserve(limit) > budget.cap_microusd:
                 raise ValueError(f"{role} worst-case reservation exceeds the approved spend cap")
-    elif plan.judge_model != "controlled-v1":
+        if plan.paid.judge.calls < 2 * plan.repeats * judge_calls_per_arm(collection):
+            raise ValueError("judge call budget does not cover the scheduled evidence windows")
+    elif plan.judge_model != CONTROLLED_JUDGE:
         raise ValueError("a provider judge requires paid authorization")
     if plan.purpose == "promotion":
         if not plan.paid or collection.finalist != plan.candidate.revision or plan.cases:
@@ -114,6 +135,11 @@ def validate(plan, collection, args):
                 or calibration["judge"] != JUDGE_VERSION or calibration["rubrics"] != RUBRIC_VERSION
                 or calibration["driver"] != driver_pin()):
             raise ValueError("founder calibration did not qualify the pinned judge")
+        coverage = calibration.get("rubric_coverage", {})
+        for rubric_id, content_hash in required_rubrics(collection.cases).items():
+            entry = coverage.get(rubric_id, {})
+            if entry.get("qualified") is not True or entry.get("sha256") != content_hash:
+                raise ValueError(f"promotion rubric {rubric_id} lacks matching qualification")
         other_lineages = {case.lineage for case in load_collection(DEV).cases} | set(calibration["lineages"])
         if other_lineages & {case.lineage for case in collection.cases}:
             raise ValueError("holdout lineage overlaps development or calibration")
@@ -176,6 +202,29 @@ def schedule(plan, collection):
     return jobs
 
 
+def recover_outcomes(scheduled, output, events):
+    outcomes = {row["trial"]: row for row in read_jsonl(output / "outcomes.jsonl")}
+    by_trial = {}
+    for event in events:
+        if event.get("trial") is not None:
+            by_trial.setdefault(event["trial"], []).append(event)
+    for job in scheduled:
+        if job["trial"] in outcomes:
+            continue
+        journal = by_trial.get(job["trial"], [])
+        status = "invalid" if journal else "unrun"
+        row = empty_row(job, status)
+        row["missing"].append("missing_terminal_worker_record")
+        for entry in journal:
+            if entry["event"] == "step_checks":
+                for key in ("hard", "misses", "missing"):
+                    row[key].extend(f"{entry['step']}:{check}" for check in entry[key])
+        account_for_attempts(row, journal)
+        outcomes[job["trial"]] = row
+        append_json(output / "outcomes.jsonl", row)
+    return list(outcomes.values())
+
+
 def run(plan, args):
     collection_path = (args.collection or ROOT / plan.collection).resolve()
     if sha(collection_path.read_bytes()) != plan.collection_sha256:
@@ -193,7 +242,7 @@ def run(plan, args):
     output = output_dir(args.output)
     batch_budgets = [
         {"agent": getattr(plan, batch[0]["arm"]).config["attempts"] * sum(len(c.steps) for c in collection.cases),
-         "judge": len(batch)} for batch in jobs
+         "judge": judge_calls_per_arm(collection)} for batch in jobs
     ]
     frozen = {
         "build_base": BUILD_BASE, "design": DESIGN, "shipped": SHIPPED,
@@ -201,6 +250,8 @@ def run(plan, args):
         "metrics": METRICS_VERSION, "rubrics": RUBRIC_VERSION,
         "judge": JUDGE_VERSION if plan.paid else plan.judge_model,
         "plan": plan.model_dump(), "collection": collection.model_dump(), "schedule": scheduled,
+        "required_rubrics": required_rubrics(collection.cases),
+        "scheduled_judge_windows": len(jobs) * judge_calls_per_arm(collection),
         "controlled_batch_budgets": batch_budgets if not plan.paid else None,
     }
     write_json(output / "manifest.json", {**frozen, "manifest_sha256": digest(frozen)})
@@ -239,20 +290,9 @@ def run(plan, args):
     except (OSError, subprocess.SubprocessError, ValueError, SystemExit) as error:
         append_json(output / "attempts.jsonl", {"event": "comparison_error", "error": type(error).__name__,
                                                "detail": str(error)})
-    outcomes = {row["trial"]: row for row in read_jsonl(output / "outcomes.jsonl")}
     events = read_jsonl(output / "attempts.jsonl")
-    started = {row["trial"] for row in events if row["event"] == "trial_started"}
-    for job in scheduled:
-        if job["trial"] not in outcomes:
-            row = empty_row(job, "invalid" if job["trial"] in started else "unrun")
-            row["missing"].append("missing_terminal_worker_record")
-            for entry in events:
-                if entry["event"] == "step_checks" and entry["trial"] == job["trial"]:
-                    for key in ("hard", "misses", "missing"):
-                        row[key].extend(f"{entry['step']}:{check}" for check in entry[key])
-            outcomes[job["trial"]] = row
-            append_json(output / "outcomes.jsonl", row)
-    summary = summarize(plan, collection.cases, list(outcomes.values()))
+    outcomes = recover_outcomes(scheduled, output, events)
+    summary = summarize(plan, collection.cases, outcomes)
     if plan.purpose == "promotion" and (len(checks) != 2 or any(check["exit"] for check in checks)):
         if summary["decision"] != "reject_hard_failure":
             summary["decision"] = "incomplete"
@@ -261,10 +301,11 @@ def run(plan, args):
         "collection_version": collection.version, "driver_revision": frozen["driver_revision"],
         "build_base": BUILD_BASE, "design": DESIGN, "shipped": SHIPPED,
         "reference": plan.reference.revision, "candidate": plan.candidate.revision,
+        "scheduled_judge_windows": frozen["scheduled_judge_windows"],
         "regressions": checks,
         "trials": [{k: v for k, v in row.items() if k != "grades"} | {
             "verdicts": {g["criterion_id"]: g["verdict"] for g in row["grades"]},
-        } for row in outcomes.values()],
+        } for row in outcomes],
     }
     if any(row["event"] == "comparison_error" for row in events) and report["decision"] != "reject_hard_failure":
         report["decision"] = "incomplete"
@@ -302,7 +343,7 @@ def qualification(args):
     fault, fault_case, cases = probes[args.probe]
     reference = {"revision": SHIPPED, "instructions_sha256": PILOT_HASH, "config": PILOT_CONFIG}
     return Plan.model_validate({
-        "version": 1, "hypothesis": args.probe, "purpose": "qualification", "collection": str(DEV.relative_to(ROOT)),
+        "version": 2, "hypothesis": args.probe, "purpose": "qualification", "collection": str(DEV.relative_to(ROOT)),
         "collection_sha256": sha(DEV.read_bytes()), "cases": cases, "repeats": 2 if args.probe == "aa" else 1,
         "max_seconds": 1 if args.probe == "budget" else 240, "reference": reference,
         "candidate": {**reference, "fault": fault, "fault_case": fault_case},
@@ -323,6 +364,7 @@ def main():
     compare.add_argument("--authorize-paid")
     calibrate = commands.add_parser("calibrate", help="compare the paid judge with independent founder labels")
     calibrate.add_argument("plan", type=Path)
+    calibrate.add_argument("--sample", type=Path, default=CALIBRATION)
     calibrate.add_argument("--labels", type=Path, required=True)
     calibrate.add_argument("--authorize-paid")
     for command in (qualify, compare, calibrate):
@@ -335,7 +377,7 @@ def main():
             return worker(args.assignment)
         if args.command == "calibrate":
             from agent_eval_calibration import calibrate_judge
-            return calibrate_judge(args, CALIBRATION, RUBRIC_VERSION, driver_pin())
+            return calibrate_judge(args, args.sample, RUBRIC_VERSION, driver_pin())
         if args.command == "qualify":
             args.collection = args.calibration_report = args.authorize_paid = None
             return run(qualification(args), args)

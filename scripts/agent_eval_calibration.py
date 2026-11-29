@@ -7,12 +7,11 @@ from time import monotonic
 from pydantic import Field, PositiveInt, ValidationError
 
 from agent_eval_runtime import (
-    Calls, EvidenceError, JUDGE_INSTRUCTIONS, JUDGE_OUTPUT_LIMIT, JUDGE_TIMEOUT, JUDGE_VERSION, validate_grades,
+    Calls, EvidenceError, JUDGE_OUTPUT_LIMIT, JUDGE_TIMEOUT, JUDGE_VERSION, judge_request, validate_grades,
 )
 from agent_eval_spec import (
-    FOUNDER_IDS, Grades, Paid, Spec, Verdict, append_json, digest, distinct, encode, sha, write_json,
+    FOUNDER_IDS, Criterion, Paid, Spec, Verdict, append_json, digest, distinct, rubric_hash, sha, write_json,
 )
-from tbd_server.agent.adapter import InferenceRequest
 
 
 class Example(Spec):
@@ -20,6 +19,7 @@ class Example(Spec):
     lineage: str
     criterion: str
     rubric: str
+    at: str = "journey"
     goal: str
     truth: list[str]
     evidence: list[dict]
@@ -45,6 +45,28 @@ class CalibrationPlan(Spec):
     maximum_misses: int = Field(ge=0)
 
 
+def rubric_coverage(examples, rows, maximum_misses):
+    coverage = {}
+    for example, row in zip(examples, rows, strict=True):
+        pin = rubric_hash(example.rubric, example.at)
+        entry = coverage.setdefault(example.criterion, {"sha256": pin, "counts": Counter(), "labels": Counter()})
+        if entry["sha256"] != pin:
+            raise ValueError(f"conflicting calibration definitions for rubric {example.criterion}")
+        entry["counts"].update(row["flags"])
+        entry["labels"][row["founder_consensus"]] += 1
+    for entry in coverage.values():
+        counts = entry["counts"]
+        labels = entry.pop("labels")
+        entry["agreed_pass"] = labels["meets"]
+        entry["agreed_nonpass"] = labels["partial"] + labels["misses"]
+        entry["qualified"] = (
+            entry["agreed_pass"] > 0 and entry["agreed_nonpass"] > 0
+            and not any(counts[key] for key in ("disputed", "false_pass", "abstain", "unqualified_attempt"))
+            and counts["miss"] <= maximum_misses
+        )
+    return coverage
+
+
 def calibrate_judge(args, fixture, rubrics, driver):
     from agent_eval import DEV, check_model, load_collection, output_dir, require_paid
 
@@ -56,6 +78,14 @@ def calibrate_judge(args, fixture, rubrics, driver):
     sample = Sample.model_validate_json(fixture.read_bytes())
     distinct(example.id for example in sample.examples)
     distinct(example.lineage for example in sample.examples)
+    pins = {}
+    for example in sample.examples:
+        distinct(item["id"] for item in example.evidence)
+        if example.at != "journey" and example.at != example.evidence[-1]["id"]:
+            raise ValueError("calibration turn evidence must end in the declared scope")
+        pin = rubric_hash(example.rubric, example.at)
+        if pins.setdefault(example.criterion, pin) != pin:
+            raise ValueError(f"conflicting calibration definitions for rubric {example.criterion}")
     lineages = {example.lineage for example in sample.examples}
     if lineages & {case.lineage for case in load_collection(DEV).cases}:
         raise ValueError("calibration lineage overlaps development")
@@ -84,23 +114,19 @@ def calibrate_judge(args, fixture, rubrics, driver):
     calls = Calls(plan, monotonic() + plan.max_seconds, lambda event: append_json(output / "attempts.jsonl", event),
                   {"agent": 0, "judge": budget.calls})
     rows = []
-    metrics = {}
     for example in sample.examples:
-        calls.trial, calls.step, calls.active = example.id, "judge", {}
+        calls.trial, calls.step, calls.active = example.id, f"judge:{example.at}", {}
         evidence_refs = {e["id"] for e in example.evidence} | {"truth"}
-        case = example.model_dump(exclude={"lineage"})
-        request = InferenceRequest(plan.judge_model, JUDGE_INSTRUCTIONS, encode({
-            "goal": case["goal"], "truth": case["truth"],
-            "cards": [{"case_id": example.id, "step": "journey", "criterion_id": example.criterion,
-                       "rubric": example.rubric, "evidence": example.evidence}],
-        }), Grades.model_json_schema(), JUDGE_OUTPUT_LIMIT)
+        card = Criterion(id=example.criterion, at=example.at, rubric=example.rubric)
+        request = judge_request(plan.judge_model, example.id, example.at, example.truth, example.evidence,
+                                [card], goal=example.goal)
         expected = consensus.get(example.id)
         start = len(calls.rows)
         grade = None
         try:
             result = asyncio.run(calls.run("judge", request, JUDGE_TIMEOUT))
             if result.output:
-                grade = validate_grades(result.output, {(example.id, "journey", example.criterion): evidence_refs})[0]
+                grade = validate_grades(result.output, {(example.id, example.at, example.criterion): evidence_refs})[0]
         except (ValidationError, EvidenceError):
             pass
         except Exception as error:
@@ -117,19 +143,19 @@ def calibrate_judge(args, fixture, rubrics, driver):
             "unqualified_attempt": int(not attempt.get("verified") or attempt.get("microusd") is None
                                        or attempt.get("response_model") != plan.judge_model),
         })
-        metrics.setdefault(example.criterion, Counter()).update(flags)
         rows.append({"case": example.id, "criterion": example.criterion, "founder_consensus": expected,
-                     "judge": verdict, "judge_microusd": attempt.get("microusd"), **flags})
+                     "judge": verdict, "judge_microusd": attempt.get("microusd"), "flags": flags})
+    coverage = rubric_coverage(sample.examples, rows, plan.maximum_misses)
     totals = Counter()
-    for counts in metrics.values():
-        totals.update(counts)
+    for entry in coverage.values():
+        totals.update(entry["counts"])
     qualified = not any(totals[key] for key in ("disputed", "false_pass", "abstain", "unqualified_attempt"))
     qualified = qualified and totals["miss"] <= plan.maximum_misses
     spend = [row["judge_microusd"] for row in rows]
     report = {
         "qualified": qualified, "judge": JUDGE_VERSION, "judge_model": plan.judge_model, "rubrics": rubrics,
         "driver": driver, "manifest_sha256": digest(frozen), "lineages": sorted(lineages), "counts": totals,
-        "criteria": metrics, "cases": rows, "judge_microusd": None if None in spend else sum(spend),
+        "rubric_coverage": coverage, "cases": rows, "judge_microusd": None if None in spend else sum(spend),
     }
     write_json(output / "summary.json", report)
     print(f"Calibration qualified={qualified}. Report {output / 'summary.json'}")
