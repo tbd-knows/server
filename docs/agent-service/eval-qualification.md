@@ -11,6 +11,8 @@ The controlled checks and the R1–R5 regressions passed. Full qualification rem
 | Shipped behavior reference | `dcd9bc26a119ca311e56228fb3211f699e5541cd` |
 | Head under independent review | `39b070f36ebe8e9b819205e4f28189bfca8df646` |
 | Corrected evaluator execution revision | `fab2ce4304e01d359965b40d51402b7f167689a9` |
+| Head under R4 follow-up review | `cd6bb8bf49be7fc6bf2395c6238e070fa250bd1f` |
+| R4 follow-up execution revision | `9c3adb36d3a7c39c42158c2981242a37517c490f` |
 | Recorded shipped profile | `gpt-5.4-mini-2026-03-17`, `openai-responses-v1`, policy 17, context 11, schema 1, `store: false` |
 | Shipped system instruction SHA-256 | `dfc144268e1fc6d40dedc6af9f0b5f9f43a7ea1adb60ed5698edf6757f0fd171` |
 
@@ -25,6 +27,17 @@ The runs used the recorded profile through the production adapter with local moc
 | R3 · Intended improvement | The controlled run tied on name recall and won on price. It met the overall win threshold and returned `reject_target_improvement` because the frozen recall target tied. Focused tests covered both case and criterion targets and retained the protected-case check. |
 | R4 · Interrupted-trial spend | Two controlled interruption regressions recovered Agent and judge spend by attempt ID with the terminal trial row absent. Completed charges survived in both runs. When potentially billed requests had no result, each affected total stayed unresolved and retained its known subtotal. |
 | R5 · Expected zero replies | The real AgentRunner committed `revoked` after the Agent pilot's post-intake route removal. Both comparisons verified zero dispatches and zero linked replies, and the judge graded the committed outcome as meeting the rubric. Requiring one reply for the same fixture produced a graded product miss and rejected the comparison. |
+
+### R4 follow-up · Interrupted terminal append
+
+A subprocess wrote a terminal row fragment ending midway through a UTF-8 character, then exited after the attempt journal had been written. The evaluator saved the exact bytes in `outcomes.jsonl.worker-0.partial`. Earlier and later intact outcome rows remained readable, and the recovered row had its own newline-terminated record. Both runs produced an `incomplete` summary that points to the fragment. A separate malformed newline-terminated record raised a validation error and stayed in place.
+
+| Synthetic attempt ledger | Agent | Judge |
+| --- | --- | --- |
+| Completed attempts | 17 µUSD recovered, zero unresolved | 5 µUSD recovered, zero unresolved |
+| Completed attempts plus one potentially billed call without a result per role | 17 µUSD known, one unresolved, total unknown | 5 µUSD known, one unresolved, total unknown |
+
+The evaluator test file passed all 13 tests, including the three new R4 regressions. Ruff passed. The follow-up shipped-reference comparison used the same 11 development cases and returned 11 ties across 22 complete trials. The focused interruption artifacts are local under `.agent-eval/r4-torn-regression-proof/` and the comparison summary is under `.agent-eval/r4-torn-shipped/`.
 
 ## Controlled comparison gates
 
@@ -60,6 +73,7 @@ The runs used the recorded profile through the production adapter with local moc
 | `r1-r5-retry` | `cf2bff770779a1bb92ce829c5ff57335225219bb84a335e7e4950c35a87813df` |
 | `r1-r5-ungraded` | `163ee033ff57cbd87c0ce4147289cae81769228f803485378211c508122dde60` |
 | `r1-r5-budget` | `c3b75b8db2cd1d627e8c11942ee1c39fb639fbe19e3c9edbe4729e8e8eafa591` |
+| `r4-torn-shipped` | `f99bf450bdb7e46bb44083bde8a4bc23c1198b923121ea1adf8ef138c4eb1378` |
 
 ## Open gates
 
