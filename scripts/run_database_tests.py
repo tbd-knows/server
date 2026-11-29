@@ -1,6 +1,7 @@
 """Run the whole test suite against a fresh, local PostgreSQL cluster over TCP."""
 
 import os
+from contextlib import contextmanager
 from pathlib import Path
 import shutil
 import socket
@@ -9,7 +10,8 @@ import sys
 import tempfile
 
 
-def main():
+@contextmanager
+def disposable_database():
     for tool in ("initdb", "pg_ctl", "createdb"):
         if not shutil.which(tool):
             raise SystemExit(f"{tool} is required; install PostgreSQL locally")
@@ -32,13 +34,15 @@ def main():
                 ["createdb", "-h", "127.0.0.1", "-p", str(port), "-U", "postgres", "tbd_user_test_acceptance"],
                 check=True,
             )
-            env = {
-                **os.environ,
-                "TEST_DATABASE_URL": f"postgresql://postgres@127.0.0.1:{port}/tbd_user_test_acceptance",
-            }
-            return subprocess.run([sys.executable, "-m", "pytest", *sys.argv[1:]], env=env).returncode
+            yield f"postgresql://postgres@127.0.0.1:{port}/tbd_user_test_acceptance"
         finally:
             subprocess.run(["pg_ctl", "-D", str(data), "-m", "fast", "stop"], check=True, stdout=subprocess.DEVNULL)
+
+
+def main():
+    with disposable_database() as url:
+        env = {**os.environ, "TEST_DATABASE_URL": url}
+        return subprocess.run([sys.executable, "-m", "pytest", *sys.argv[1:]], env=env).returncode
 
 
 if __name__ == "__main__":

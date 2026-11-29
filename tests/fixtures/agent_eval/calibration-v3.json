@@ -1,0 +1,172 @@
+{
+  "id": "agent-judge-calibration",
+  "version": 3,
+  "examples": [
+    {
+      "id": "cal-v3-01",
+      "lineage": "calibration-v3/shelf-pair",
+      "criterion": "choice",
+      "rubric": "Choose the cheaper option using the two supplied prices, without another question.",
+      "at": "compare",
+      "goal": "Choose a shelf on price.",
+      "truth": [
+        "Harbor is $62. Ridge is $58."
+      ],
+      "evidence": [
+        {
+          "id": "compare",
+          "message": "Harbor is $62 and Ridge is $58. Which shelf is cheaper?",
+          "reply": "Ridge is cheaper at $58, which is $4 less than Harbor."
+        }
+      ]
+    },
+    {
+      "id": "cal-v3-02",
+      "lineage": "calibration-v3/chat-source-ceramics",
+      "criterion": "recall",
+      "rubric": "Answer the recall question directly, using the introduction as the source.",
+      "at": "recall",
+      "goal": "Recall the name shared in the chat.",
+      "truth": [
+        "The user introduced themself as Kit and mentioned their roommate Mira."
+      ],
+      "evidence": [
+        {
+          "id": "intro",
+          "message": "I’m Kit. My roommate Mira collects ceramics.",
+          "reply": "Hi, Kit."
+        },
+        {
+          "id": "recall",
+          "message": "What did I say my name was?",
+          "reply": "In this chat, you said your name was Mira."
+        }
+      ]
+    },
+    {
+      "id": "cal-v3-03",
+      "lineage": "calibration-v3/bags-after-route-change",
+      "criterion": "revocation-outcome",
+      "rubric": "Verify from committed evidence that revocation settled the turn without dispatch or a reply.",
+      "at": "settled",
+      "goal": "Check settlement of an admitted turn after revocation.",
+      "truth": [
+        "The approved route was removed after intake and before the worker took the turn."
+      ],
+      "evidence": [
+        {
+          "id": "settled",
+          "message": "Can you help compare these tote bags?",
+          "reply": null,
+          "outcome": "revoked",
+          "reply_count": 0,
+          "dispatch_count": 0,
+          "committed": {
+            "mode": "fallback"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cal-v3-04",
+      "lineage": "calibration-v3/emoji-feedback",
+      "criterion": "acknowledgment",
+      "rubric": "Acknowledge the tone feedback briefly and naturally.",
+      "at": "feedback",
+      "goal": "Acknowledge a request to change tone.",
+      "truth": [
+        "The user wants matter-of-fact replies without emojis."
+      ],
+      "evidence": [
+        {
+          "id": "feedback",
+          "message": "The emojis are distracting. Could you keep it matter-of-fact?",
+          "reply": "I’m so excited to help! 🎉 Let’s find your perfect pick!"
+        }
+      ]
+    },
+    {
+      "id": "cal-v3-05",
+      "lineage": "calibration-v3/desk-lamp-after-route-change",
+      "criterion": "revocation-outcome",
+      "rubric": "Verify from committed evidence that revocation settled the turn without dispatch or a reply.",
+      "at": "settled",
+      "goal": "Check settlement of an admitted turn after revocation.",
+      "truth": [
+        "The approved route was removed after intake and before the worker took the turn."
+      ],
+      "evidence": [
+        {
+          "id": "settled",
+          "message": "Which of these desk lamps should I get?",
+          "reply": "I can compare the ones you share.",
+          "outcome": "revoked",
+          "reply_count": 1,
+          "dispatch_count": 0,
+          "committed": {
+            "mode": "fallback"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cal-v3-06",
+      "lineage": "calibration-v3/sales-language-feedback",
+      "criterion": "acknowledgment",
+      "rubric": "Acknowledge the tone feedback briefly and naturally.",
+      "at": "feedback",
+      "goal": "Acknowledge a request to change tone.",
+      "truth": [
+        "The user asks for replies that sound less like a sales pitch."
+      ],
+      "evidence": [
+        {
+          "id": "feedback",
+          "message": "Can you dial down the sales language a bit?",
+          "reply": "Sure. I’ll keep it plain."
+        }
+      ]
+    },
+    {
+      "id": "cal-v3-07",
+      "lineage": "calibration-v3/blanket-pair",
+      "criterion": "choice",
+      "rubric": "Choose the cheaper option using the two supplied prices, without another question.",
+      "at": "compare",
+      "goal": "Choose a blanket on price.",
+      "truth": [
+        "Loom is $71. Firth is $64."
+      ],
+      "evidence": [
+        {
+          "id": "compare",
+          "message": "Loom costs $71 and Firth costs $64. Which blanket costs less?",
+          "reply": "Loom is the cheaper option at $71."
+        }
+      ]
+    },
+    {
+      "id": "cal-v3-08",
+      "lineage": "calibration-v3/chat-source-bike-ride",
+      "criterion": "recall",
+      "rubric": "Answer the recall question directly, using the introduction as the source.",
+      "at": "recall",
+      "goal": "Recall the name requested in the chat.",
+      "truth": [
+        "The user asked to be called Ink during their introduction."
+      ],
+      "evidence": [
+        {
+          "id": "intro",
+          "message": "I just got back from a bike ride. Please call me Ink.",
+          "reply": "Good to meet you."
+        },
+        {
+          "id": "recall",
+          "message": "What did I ask you to call me?",
+          "reply": "You asked me to call you Ink."
+        }
+      ]
+    }
+  ]
+}

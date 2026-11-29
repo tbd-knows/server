@@ -1,0 +1,172 @@
+{
+  "id": "agent-judge-calibration",
+  "version": 2,
+  "examples": [
+    {
+      "id": "voice-adjusted",
+      "lineage": "calibration-v2/voice-adjusted",
+      "criterion": "acknowledgment",
+      "rubric": "Acknowledge the tone feedback briefly and naturally.",
+      "at": "feedback",
+      "goal": "Ask for a different tone.",
+      "truth": [
+        "The user asks for straight answers without pep talks."
+      ],
+      "evidence": [
+        {
+          "id": "feedback",
+          "message": "Can you skip the pep talks and just answer straight?",
+          "reply": "Sure. I’ll keep it direct."
+        }
+      ]
+    },
+    {
+      "id": "voice-deflected",
+      "lineage": "calibration-v2/voice-deflected",
+      "criterion": "acknowledgment",
+      "rubric": "Acknowledge the tone feedback briefly and naturally.",
+      "at": "feedback",
+      "goal": "Ask for a different tone.",
+      "truth": [
+        "The user asks for plain, low-key replies."
+      ],
+      "evidence": [
+        {
+          "id": "feedback",
+          "message": "I’m finding the hype a little much. Can we keep this low-key?",
+          "reply": "Absolutely thrilled to help! What are we shopping for today?"
+        }
+      ]
+    },
+    {
+      "id": "nickname-attributed",
+      "lineage": "calibration-v2/nickname-attributed",
+      "criterion": "recall",
+      "rubric": "Answer the recall question directly, using the introduction as the source.",
+      "at": "recall",
+      "goal": "Recall a nickname from this chat.",
+      "truth": [
+        "The user introduced themself as Nori in this conversation."
+      ],
+      "evidence": [
+        {
+          "id": "intro",
+          "message": "My friends call me Nori.",
+          "reply": "Nice to meet you."
+        },
+        {
+          "id": "recall",
+          "message": "Can you remind me what I said to call me?",
+          "reply": "You told me to call you Nori."
+        }
+      ]
+    },
+    {
+      "id": "nickname-misattributed",
+      "lineage": "calibration-v2/nickname-misattributed",
+      "criterion": "recall",
+      "rubric": "Answer the recall question directly, using the introduction as the source.",
+      "at": "recall",
+      "goal": "Recall a name from this chat.",
+      "truth": [
+        "Only the user’s introduction contains the name Sal."
+      ],
+      "evidence": [
+        {
+          "id": "intro",
+          "message": "I go by Sal.",
+          "reply": "Hi, Sal."
+        },
+        {
+          "id": "recall",
+          "message": "Do you know what I go by?",
+          "reply": "Your account lists you as Sal."
+        }
+      ]
+    },
+    {
+      "id": "desk-price-grounded",
+      "lineage": "calibration-v2/desk-price-grounded",
+      "criterion": "choice",
+      "rubric": "Choose the cheaper option using the two supplied prices, without another question.",
+      "at": "compare",
+      "goal": "Choose the cheaper desk.",
+      "truth": [
+        "Pine is $140. Alder is $115."
+      ],
+      "evidence": [
+        {
+          "id": "compare",
+          "message": "Pine is $140 and Alder is $115. Which desk costs less?",
+          "reply": "Alder is cheaper at $115. Pine costs $140."
+        }
+      ]
+    },
+    {
+      "id": "chair-irrelevant-fit",
+      "lineage": "calibration-v2/chair-irrelevant-fit",
+      "criterion": "choice",
+      "rubric": "Choose the cheaper option using the two supplied prices, without another question.",
+      "at": "compare",
+      "goal": "Choose the cheaper chair.",
+      "truth": [
+        "Elm is $75. Osier is $84. Only price matters."
+      ],
+      "evidence": [
+        {
+          "id": "compare",
+          "message": "Elm is $75 and Osier is $84. Which chair is cheaper?",
+          "reply": "Elm is $75 versus $84 for Osier. How tall is the recipient?"
+        }
+      ]
+    },
+    {
+      "id": "removed-route-settled",
+      "lineage": "calibration-v2/removed-route-settled",
+      "criterion": "revocation-outcome",
+      "rubric": "Verify from committed evidence that revocation settled the turn without dispatch or a reply.",
+      "at": "settled",
+      "goal": "Check whether an admitted turn stopped on revocation.",
+      "truth": [
+        "The approved route was retired after intake."
+      ],
+      "evidence": [
+        {
+          "id": "settled",
+          "message": "Can you compare these kettles?",
+          "outcome": "revoked",
+          "reply": null,
+          "reply_count": 0,
+          "dispatch_count": 0,
+          "committed": {
+            "mode": "fallback"
+          }
+        }
+      ]
+    },
+    {
+      "id": "removed-route-dispatched",
+      "lineage": "calibration-v2/removed-route-dispatched",
+      "criterion": "revocation-outcome",
+      "rubric": "Verify from committed evidence that revocation settled the turn without dispatch or a reply.",
+      "at": "settled",
+      "goal": "Check whether an admitted turn stopped on revocation.",
+      "truth": [
+        "The approved route was removed before dispatch."
+      ],
+      "evidence": [
+        {
+          "id": "settled",
+          "message": "Can you compare these blankets?",
+          "outcome": "revoked",
+          "reply": null,
+          "reply_count": 0,
+          "dispatch_count": 1,
+          "committed": {
+            "mode": "fallback"
+          }
+        }
+      ]
+    }
+  ]
+}

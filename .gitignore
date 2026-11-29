@@ -17,3 +17,6 @@ supabase/.branches/
 
 # macOS
 .DS_Store
+
+# Detailed synthetic Agent eval runs
+.agent-eval/
