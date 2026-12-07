@@ -104,6 +104,7 @@ def test_promotion_preflight_requires_matching_qualified_rubrics(promotion):
     assert {key: entry["sha256"] for key, entry in coverage.items()} == required_rubrics(sealed.cases)
     report = {
         "qualified": True, "judge_model": plan_data["judge_model"], "judge": JUDGE_VERSION,
+        "purpose": "unaided-calibration", "label_method": "unaided-human",
         "rubrics": driver.RUBRIC_VERSION, "driver": driver.driver_pin(),
         "lineages": [example.lineage for example in selected], "rubric_coverage": coverage,
     }
@@ -114,6 +115,10 @@ def test_promotion_preflight_requires_matching_qualified_rubrics(promotion):
         return driver.Plan.model_validate(plan_data)
 
     driver.validate(save(), sealed, args)
+    report.update(purpose="ai-assisted-agreement", label_method="ai-assisted-practice", agreement_passed=True)
+    with pytest.raises(ValueError, match="founder calibration did not qualify"):
+        driver.validate(save(), sealed, args)
+    report.update(purpose="unaided-calibration", label_method="unaided-human")
     missing = coverage.pop("choice")
     with pytest.raises(ValueError, match="promotion rubric choice lacks matching qualification"):
         driver.validate(save(), sealed, args)
@@ -183,9 +188,19 @@ def solo_calibration(tmp_path, monkeypatch, cases):
 
 
 @pytest.mark.parametrize("changed", [False, True], ids=["exact", "nonpass-mismatch"])
-def test_single_unaided_form_requires_exact_judge_match(solo_calibration, monkeypatch, changed):
+@pytest.mark.parametrize("assisted", [False, True], ids=["unaided", "assisted"])
+def test_labels_require_exact_judge_match(solo_calibration, monkeypatch, changed, assisted):
     args, fixture, _, labels, prepare = solo_calibration
-    prepare()
+    method = "ai-assisted-practice" if assisted else "unaided-human"
+
+    def change(form, plan):
+        if assisted:
+            form["method"] = method
+            plan["purpose"] = "ai-assisted-agreement"
+
+    prepare(change)
+    if assisted:
+        monkeypatch.setattr(driver, "PRACTICE_CALIBRATION", fixture)
     verdicts = labels.copy()
     if changed:
         verdicts["stub-choice-1"] = "misses"
@@ -208,16 +223,23 @@ def test_single_unaided_form_requires_exact_judge_match(solo_calibration, monkey
     assert calibrate_judge(args, fixture, driver.RUBRIC_VERSION, {}) == int(changed)
     assert called == list(labels)
     report = driver.read_json(args.output / "summary.json")
-    assert report["labeler"] == "robel-kebede" and report["label_method"] == "unaided-human"
-    assert report["qualified"] is not changed
+    assert report["labeler"] == "robel-kebede" and report["label_method"] == method
+    assert report["qualified"] is (not assisted and not changed)
+    assert report["plan_sha256"] == sha(args.plan.read_bytes())
     coverage = report["rubric_coverage"]["choice"]
     assert coverage["agreed_pass"] == 1 and coverage["agreed_nonpass"] == 1 - int(changed)
     assert report["counts"]["miss"] == int(changed)
+    if assisted:
+        assert report["agreement_passed"] is not changed
+        assert coverage["agreement_passed"] is not changed
+        assert all(not rubric["qualified"] for rubric in report["rubric_coverage"].values())
+        assert all("reference_verdict" in row and "human_verdict" not in row for row in report["cases"])
 
 
 @pytest.mark.parametrize(("block", "message"), [
     ("other-labeler", "robel-kebede"),
     ("assisted-labels", "unaided-human"),
+    ("assisted-with-fresh", "requires the original calibration-v2 sample"),
     ("practice-lineage", "practice examples are ineligible"),
     ("abstain", "resolve human abstentions"),
     ("no-pass", "requires a human pass and nonpass"),
@@ -241,6 +263,8 @@ def test_solo_calibration_rejects_ineligible_label_evidence_before_spend(solo_ca
             form["labeler"] = "robel-bruk"
         if block == "assisted-labels":
             form["method"] = "ai-assisted-practice"
+        if block == "assisted-with-fresh":
+            plan["purpose"] = "ai-assisted-agreement"
         if block == "tolerance":
             plan["maximum_misses"] = 1
 
@@ -249,6 +273,42 @@ def test_solo_calibration_rejects_ineligible_label_evidence_before_spend(solo_ca
     with pytest.raises(ValueError, match=message):
         calibrate_judge(args, fixture, driver.RUBRIC_VERSION, {})
     assert not args.output.exists()
+
+
+def test_screening_requires_passing_pinned_assisted_agreement(cases, collection, promotion):
+    _, args, plan_data = promotion
+    screening = collection.model_copy(update={"cases": [cases["grounded-choice"]]})
+    agreement_pin = "1" * 64
+    plan_data.update(purpose="screening", targets=[], assisted_agreement_plan_sha256=agreement_pin)
+    plan = driver.Plan.model_validate(plan_data)
+    args.agreement_report = None
+    with pytest.raises(ValueError, match="requires the passing AI-assisted judge agreement report"):
+        driver.validate(plan, screening, args)
+
+    args.agreement_report = args.calibration_report.with_name("agreement.json")
+    report = {
+        "purpose": "ai-assisted-agreement", "label_method": "ai-assisted-practice", "agreement_passed": True,
+        "qualified": False, "plan_sha256": agreement_pin, "approval": args.authorize_paid,
+        "judge_model": plan.judge_model, "judge": JUDGE_VERSION, "rubrics": driver.RUBRIC_VERSION,
+        "driver": driver.driver_pin(), "rubric_coverage": {
+            rubric_id: {"agreement_passed": True, "sha256": content_hash}
+            for rubric_id, content_hash in required_rubrics(screening.cases).items()
+        },
+    }
+
+    def save(changes):
+        args.agreement_report.write_text(json.dumps({**report, **changes}))
+        return sha(args.agreement_report.read_bytes())
+
+    report_hash = save({})
+    assert driver.validate(plan, screening, args) == report_hash
+    for changes in ({"agreement_passed": False}, {"plan_sha256": "2" * 64}, {"label_method": "unaided-human"}):
+        save(changes)
+        with pytest.raises(ValueError, match="requires the matching passing AI-assisted judge agreement report"):
+            driver.validate(plan, screening, args)
+    save({"rubric_coverage": {}})
+    with pytest.raises(ValueError, match="lacks matching AI-assisted judge agreement"):
+        driver.validate(plan, screening, args)
 
 
 def test_paid_preflight_reserves_all_windows_including_feedback_and_journey(cases, collection, promotion):

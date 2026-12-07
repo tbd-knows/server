@@ -84,6 +84,29 @@ def validate_targets(plan, cases):
         raise ValueError("promotion requires frozen improvement targets")
 
 
+def require_assisted_agreement(plan, collection, report_path):
+    if plan.purpose != "screening" or not plan.paid:
+        raise ValueError("AI-assisted judge agreement is limited to paid screening")
+    if report_path is None:
+        raise ValueError("screening requires the passing AI-assisted judge agreement report")
+    data = report_path.read_bytes()
+    report = json.loads(data)
+    if (report.get("purpose") != "ai-assisted-agreement"
+            or report.get("label_method") != "ai-assisted-practice"
+            or report.get("agreement_passed") is not True or report.get("qualified") is not False
+            or report.get("plan_sha256") != plan.assisted_agreement_plan_sha256
+            or report.get("approval") != plan.paid.approval or report.get("judge_model") != plan.judge_model
+            or report.get("judge") != JUDGE_VERSION or report.get("rubrics") != RUBRIC_VERSION
+            or report.get("driver") != driver_pin()):
+        raise ValueError("screening requires the matching passing AI-assisted judge agreement report")
+    coverage = report.get("rubric_coverage", {})
+    for rubric_id, content_hash in required_rubrics(collection.cases).items():
+        entry = coverage.get(rubric_id, {})
+        if entry.get("agreement_passed") is not True or entry.get("sha256") != content_hash:
+            raise ValueError(f"screening rubric {rubric_id} lacks matching AI-assisted judge agreement")
+    return sha(data)
+
+
 def validate(plan, collection, args):
     if (plan.purpose == "promotion") != (collection.split == "promotion"):
         raise ValueError("only promotion runs can open a sealed promotion collection")
@@ -132,7 +155,8 @@ def validate(plan, collection, args):
         if not args.calibration_report or sha(args.calibration_report.read_bytes()) != plan.calibration_report_sha256:
             raise ValueError("pin the founder calibration report before promotion")
         calibration = read_json(args.calibration_report)
-        if (not calibration["qualified"] or calibration["judge_model"] != plan.judge_model
+        if (calibration.get("purpose") != "unaided-calibration" or calibration.get("label_method") != "unaided-human"
+                or not calibration["qualified"] or calibration["judge_model"] != plan.judge_model
                 or calibration["judge"] != JUDGE_VERSION or calibration["rubrics"] != RUBRIC_VERSION
                 or calibration["driver"] != driver_pin()):
             raise ValueError("founder calibration did not qualify the pinned judge")
@@ -144,6 +168,8 @@ def validate(plan, collection, args):
         other_lineages = {case.lineage for case in load_collection(DEV).cases} | set(calibration["lineages"])
         if other_lineages & {case.lineage for case in collection.cases}:
             raise ValueError("holdout lineage overlaps development or calibration")
+    if plan.assisted_agreement_plan_sha256:
+        return require_assisted_agreement(plan, collection, args.agreement_report)
 
 
 @contextmanager
@@ -256,7 +282,7 @@ def run(plan, args):
         if set(plan.cases) - available.keys():
             raise ValueError("a requested case is missing from the collection")
         collection = collection.model_copy(update={"cases": [available[name] for name in plan.cases]})
-    validate(plan, collection, args)
+    agreement_report_hash = validate(plan, collection, args)
     jobs = schedule(plan, collection)
     scheduled = [job for batch in jobs for job in batch]
     output = output_dir(args.output)
@@ -274,6 +300,8 @@ def run(plan, args):
         "scheduled_judge_windows": len(jobs) * judge_calls_per_arm(collection),
         "controlled_batch_budgets": batch_budgets if not plan.paid else None,
     }
+    if agreement_report_hash is not None:
+        frozen["assisted_agreement_report_sha256"] = agreement_report_hash
     write_json(output / "manifest.json", {**frozen, "manifest_sha256": digest(frozen)})
     deadline = monotonic() + plan.max_seconds
     env = subprocess_env(plan.paid)
@@ -332,6 +360,8 @@ def run(plan, args):
             "verdicts": {g["criterion_id"]: g["verdict"] for g in row["grades"]},
         } for row in outcomes],
     }
+    if agreement_report_hash is not None:
+        report["assisted_agreement_report_sha256"] = agreement_report_hash
     if (fragments or any(row["event"] == "comparison_error" for row in events)) and (
         report["decision"] != "reject_hard_failure"
     ):
@@ -388,8 +418,9 @@ def main():
     compare.add_argument("plan", type=Path)
     compare.add_argument("--collection", type=Path)
     compare.add_argument("--calibration-report", type=Path)
+    compare.add_argument("--agreement-report", type=Path)
     compare.add_argument("--authorize-paid")
-    calibrate = commands.add_parser("calibrate", help="compare the paid judge with Robel Kebede's unaided labels")
+    calibrate = commands.add_parser("calibrate", help="run pinned unaided calibration or AI-assisted judge agreement")
     calibrate.add_argument("plan", type=Path)
     calibrate.add_argument("--sample", type=Path, default=CALIBRATION)
     calibrate.add_argument("--labels", type=Path, required=True)

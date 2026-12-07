@@ -198,6 +198,7 @@ class Plan(Spec):
     paid: Paid | None = None
     judge_model: str = CONTROLLED_JUDGE
     calibration_report_sha256: str | None = None
+    assisted_agreement_plan_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     targets: list[ImprovementTarget] = Field(default_factory=list)
     rule: Rule
 

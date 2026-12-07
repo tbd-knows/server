@@ -83,6 +83,8 @@ Code checks observable state, scope, lineage, permitted calls, and reply linkage
 
 For TBD-29, Robel Kebede labels a fresh blinded synthetic sample unaided. Record the calibration-v2 walkthrough as AI-assisted practice and exclude its examples from qualification. Each rubric needs at least one human pass and one human nonpass, and the judge must match every human verdict exactly. Resolve human abstentions before calibration. Record false passes, mismatches, abstentions, and agreement by rubric. Close voice comparisons can use blinded pairs with ties and order reversal checks. A judge or rubric change requires recalibration and regrading both arms on the same version. [Eval and hill-climb protocol](https://linear.app/apt-knows/document/agentification-eval-and-hill-climb-protocol-f5210bf6ac18)
 
+A bounded check can measure AI-assisted judge agreement against the saved calibration-v2 verdicts. A passing check can gate a synthetic screening comparison. Promotion requires unaided calibration.
+
 Keep observed hard failures, ordinary quality misses, and expected recoveries distinct. A candidate timeout, unexpected fallback, or missing expected reply is a product miss. A broken fixture or lost critical trace blocks the evidence. Judge outage or abstention leaves required criteria ungraded. Mark inapplicability only by predeclared criteria or branches. Report missing pairs and budget stops against the scheduled set. Rerun only for a predeclared apparatus failure and retain the original record.
 
 #### Compare, account, and decide

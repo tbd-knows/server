@@ -36,6 +36,8 @@ Robel Kebede labels all eight examples from the fresh blinded [calibration sampl
 
 Run `calibrate PLAN.json --labels LABELS --authorize-paid APPROVAL --output .agent-eval/calibration` with an approved test-project key. Use `--sample` for a pinned unaided sample that covers additional rubrics. The calibration plan pins `judge_model`, `sample_sha256`, `max_seconds`, `maximum_misses: 0`, and the same `paid` approval and limits. Only the judge budget is used. Before spending, the command checks label completeness, blocks abstentions and practice lineage, and requires one human pass and one human nonpass per rubric. The judge must match every verdict exactly and have complete attempt evidence. Coverage records agreement by stable rubric ID and a hash of the exact rubric text and scope kind. Promotion preflight requires a matching qualified hash for every required rubric.
 
+A plan with `purpose: "ai-assisted-agreement"` can measure exact judge agreement on the original calibration-v2 sample and its AI-assisted practice verdicts. The report records `agreement_passed` and sets `qualified` to false. A paid screening plan with `assisted_agreement_plan_sha256` requires the matching passing report via `--agreement-report`, including matching rubric hashes for its cases. Promotion requires a qualified report from unaided calibration.
+
 ## Read the evidence
 
 - `manifest.json` holds the effective inputs and schedule. `attempts.jsonl` holds the detailed append-only trace, including exact request and wire hashes, context, committed effects, reply linkage, delivery, usage, and retry events. `outcomes.jsonl` accounts for each scheduled trial with its status and reasons. Keep these artifacts in the local run directory.

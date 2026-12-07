@@ -1,4 +1,4 @@
-"""Calibrate the read-only judge against Robel Kebede's unaided labels."""
+"""Evaluate the read-only judge against Robel Kebede's pinned labels."""
 
 import asyncio
 from collections import Counter
@@ -37,12 +37,13 @@ class Sample(Spec):
 
 class Labels(Spec):
     labeler: Literal["robel-kebede"]
-    method: Literal["unaided-human"]
+    method: Literal["unaided-human", "ai-assisted-practice"]
     sample_sha256: str
     labels: dict[str, Verdict]
 
 
 class CalibrationPlan(Spec):
+    purpose: Literal["unaided-calibration", "ai-assisted-agreement"] = "unaided-calibration"
     judge_model: str
     sample_sha256: str
     max_seconds: PositiveInt
@@ -75,7 +76,9 @@ def rubric_coverage(examples, rows):
 def calibrate_judge(args, fixture, rubrics, driver):
     from agent_eval import DEV, PRACTICE_CALIBRATION, check_model, load_collection, output_dir, require_paid
 
-    plan = CalibrationPlan.model_validate_json(args.plan.read_bytes())
+    plan_bytes = args.plan.read_bytes()
+    plan = CalibrationPlan.model_validate_json(plan_bytes)
+    assisted = plan.purpose == "ai-assisted-agreement"
     require_paid(plan.paid.approval, args.authorize_paid)
     check_model(plan.judge_model)
     sample_bytes = fixture.read_bytes()
@@ -95,13 +98,19 @@ def calibrate_judge(args, fixture, rubrics, driver):
     lineages = {example.lineage for example in sample.examples}
     if lineages & {case.lineage for case in load_collection(DEV).cases}:
         raise ValueError("calibration lineage overlaps development")
-    practice = Sample.model_validate_json(PRACTICE_CALIBRATION.read_bytes())
-    if lineages & {example.lineage for example in practice.examples}:
+    practice_bytes = PRACTICE_CALIBRATION.read_bytes()
+    practice = Sample.model_validate_json(practice_bytes)
+    if assisted and sample_bytes != practice_bytes:
+        raise ValueError("AI-assisted agreement requires the original calibration-v2 sample")
+    if not assisted and lineages & {example.lineage for example in practice.examples}:
         raise ValueError("AI-assisted practice examples are ineligible for calibration")
     form = Labels.model_validate_json((args.labels / f"{LABELER}.json").read_bytes())
+    expected_method = "ai-assisted-practice" if assisted else "unaided-human"
+    if form.method != expected_method:
+        raise ValueError(f"{plan.purpose} requires {expected_method} labels")
     case_ids = {example.id for example in sample.examples}
     if form.labels.keys() != case_ids or form.sample_sha256 != plan.sample_sha256:
-        raise ValueError("Robel Kebede's unaided labels must fully cover the pinned sample")
+        raise ValueError("Robel Kebede's labels must fully cover the pinned sample")
     if "abstain" in form.labels.values():
         raise ValueError("resolve human abstentions before calibration")
     by_rubric = {criterion: set() for criterion in pins}
@@ -114,7 +123,7 @@ def calibrate_judge(args, fixture, rubrics, driver):
     if budget.reserve(JUDGE_OUTPUT_LIMIT) > budget.cap_microusd or budget.calls < len(sample.examples):
         raise ValueError("calibration budget does not cover the frozen sample")
     output = output_dir(args.output)
-    frozen = {"plan": plan.model_dump(), "sample": sample.model_dump(),
+    frozen = {"plan": plan.model_dump(), "plan_sha256": sha(plan_bytes), "sample": sample.model_dump(),
               "labeler": form.labeler, "label_method": form.method, "labels_sha256": digest(form.model_dump()),
               "rubrics": rubrics, "judge": JUDGE_VERSION, "driver": driver}
     write_json(output / "manifest.json", {**frozen, "manifest_sha256": digest(frozen)})
@@ -154,14 +163,24 @@ def calibrate_judge(args, fixture, rubrics, driver):
     totals = Counter()
     for entry in coverage.values():
         totals.update(entry["counts"])
-    qualified = all(entry["qualified"] for entry in coverage.values())
+    passed = all(entry["qualified"] for entry in coverage.values())
+    if assisted:
+        for entry in coverage.values():
+            entry["agreement_passed"] = entry["qualified"]
+            entry["qualified"] = False
+        for row in rows:
+            row["reference_verdict"] = row.pop("human_verdict")
     spend = [row["judge_microusd"] for row in rows]
     report = {
-        "qualified": qualified, "judge": JUDGE_VERSION, "judge_model": plan.judge_model, "rubrics": rubrics,
+        "purpose": plan.purpose, "qualified": passed and not assisted, "plan_sha256": sha(plan_bytes),
+        "approval": plan.paid.approval, "judge": JUDGE_VERSION, "judge_model": plan.judge_model, "rubrics": rubrics,
         "labeler": form.labeler, "label_method": form.method,
         "driver": driver, "manifest_sha256": digest(frozen), "lineages": sorted(lineages), "counts": totals,
         "rubric_coverage": coverage, "cases": rows, "judge_microusd": None if None in spend else sum(spend),
     }
+    if assisted:
+        report["agreement_passed"] = passed
     write_json(output / "summary.json", report)
-    print(f"Calibration qualified={qualified}. Report {output / 'summary.json'}")
-    return 0 if qualified else 1
+    status = f"AI-assisted judge agreement passed={passed}" if assisted else f"Calibration qualified={passed}"
+    print(f"{status}. Report {output / 'summary.json'}")
+    return 0 if passed else 1
