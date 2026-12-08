@@ -1,6 +1,6 @@
 # TBD-28 Baseline Harness development
 
-The first two experiments isolate the clarification sentence and mixed identity routing. The controlled runs exercise the real Messaging intake, AgentRunner, Responses adapter payload, committed linked reply, and simulated observation path. They use synthetic fixtures and scripted provider replies. Reply-quality measurement and candidate selection are pending. [TBD-28](https://linear.app/apt-knows/issue/TBD-28) · [Agent Service design](design.md) · [Eval protocol](https://linear.app/apt-knows/document/agentification-eval-and-hill-climb-protocol-f5210bf6ac18)
+The first two experiments isolate the clarification sentence and mixed identity routing. The controlled runs exercise the real Messaging intake, AgentRunner, Responses adapter payload, committed linked reply, and simulated observation path. They use synthetic fixtures and scripted provider replies. The first paid reference was incomplete and a new reference plan awaits approval. Candidate selection is pending. [TBD-28](https://linear.app/apt-knows/issue/TBD-28) · [Agent Service design](design.md) · [Eval protocol](https://linear.app/apt-knows/document/agentification-eval-and-hill-climb-protocol-f5210bf6ac18)
 
 ## Pins
 
@@ -47,21 +47,35 @@ The tone-return projection included the aside and excluded the earlier tone feed
 
 The controlled reference sets the deterministic floors for development and promotion. Require complete trial evidence, zero hard failures, zero unexpected fallbacks, and a useful result in every repeat of the protected commerce controls. Preserve exact committed reply linkage, observed-question authority, and the memory and privacy regressions. The observed worst controlled reference trial was 724.36 ms across both arms, excluding simulated observation waits.
 
-Run the paid shipped-only reference first. Use the complete reconciled reference to freeze the release floors for useful journeys and protected cases, and ceilings for unexpected fallback, trial latency, and Agent spend per useful journey. Publish the numbers before tuning any release candidate. Controlled reply grades, mock timings, and $0 spend measure the apparatus. The paid reference supplies the provider measurements for the release tolerances.
+Use the complete reconciled paid shipped-only reference to freeze the release floors for useful journeys and protected cases, and ceilings for unexpected fallback, trial latency, and Agent spend per useful journey. Report shipped misses and A/A differences before freezing the numbers and tuning any release candidate.
 
 After screening, freeze a finalist before the custodian opens the held-out cases. Exclude lineages from both development collections and calibration. Before promotion, require the pinned judge to match Robel Kebede’s fresh, blinded unaided grades exactly, with at least one pass and one nonpass for each required rubric at its pinned hash. Require complete held-out evidence, reconciled usage, the frozen floors, improvement on the intended targets, and passing regressions. Hosted and rollout checks require separate approval. [Promotion checklist](eval.md#freeze-a-comparison)
 
-## Proposed paid screening
+## First paid reference and citation repair
 
-Use the shipped Agent snapshot across every arm and `gpt-5.4-2026-03-05` for the read-only judge. Each plan allows up to 600 seconds total. The Agent keeps the shipped 10-second lease, 24-second admission deadline, and two-attempt budget. Each Agent call reserves up to 6,500 input and 1,200 output tokens. Each judge request has 20 seconds and reserves up to 7,000 input and 1,600 output tokens. Spend limits use uncached standard text rates. Stop on missing required evidence, a budget stop, or unreconciled usage. [Agent model rates](https://developers.openai.com/api/docs/models/gpt-5.4-mini) · [Judge model rates](https://developers.openai.com/api/docs/models/gpt-5.4)
+`TBD-28-reference-v1` settled all 18 trials. It recorded six ties, one loss, and two incomplete pairs. Each shipped arm produced two useful journeys. The arms recorded six and five unexpected fallbacks. Median trial latency was 1.26 s and 0.95 s, and worst trial latency was 3.86 s and 2.79 s, respectively. Spend reconciled at **$0.062742** across 18 Agent calls ($0.013968) and 20 judge calls ($0.048774), with zero unresolved charges. The original artifacts are preserved locally. Summary SHA-256 `4b891b9e04a7b5513ef11f2b8ba7bee4ca179e00014412900f9a4934a304c117`. [Original plan](../../tests/fixtures/agent_eval/plans/tbd-28-reference-v1.json)
+
+| Shipped arm and journey window | Rejected citation | Allowed IDs |
+| --- | --- | --- |
+| A, memory lifecycle | `save\|correct\|forget` | `save`, `reuse`, `correct`, `forget`, `after`, `truth` |
+| B, tone identity return | `feedback\|aside\|identity` | `feedback`, `aside`, `identity`, `truth` |
+| B, memory lifecycle | `save\|correct\|forget\|after` | `save`, `reuse`, `correct`, `forget`, `after`, `truth` |
+
+Every component was available in its grading window. Each entire response string failed the exact single-ID check. Judge `openai-responses-absolute-v3` constrains the response schema to the IDs from that request's window and keeps exact runtime validation. The turn-level regression also rejects a future turn ID that is legal in the journey window.
+
+On `fb9829816536823de21f95410e4713447d713931`, the focused evaluator suite passed 39 tests and Ruff passed. The disposable PostgreSQL suite passed 394 tests with two opt-in paid evals skipped. Controlled shipped A/A returned `reference_complete` with nine ties, 18 graded trials, five useful trials per arm, and zero unexpected fallbacks. All 20 judge windows carried the exact scoped ID enum. Controlled manifest SHA-256 `518e37e412e2f18093096fa1da41de717d88b295dd609c114edf02c2ab8032a5`.
+
+## Proposed paid reference rerun
+
+`TBD-28-reference-v2` keeps the nine cases, shipped Agent profile, and `gpt-5.4-2026-03-05` judge snapshot. Its `driver_sha256` pins the repaired evaluator on both arms. `reference_complete` requires graded results and reconciled usage even when shipped replies miss or A/A votes differ. Release tolerances remain pending the new measurements.
+
+The plan allows up to 600 seconds total. The Agent keeps the shipped 10-second lease, 24-second admission deadline, and two-attempt budget. Each Agent call reserves up to 6,500 input and 1,200 output tokens. Each judge request has 20 seconds and reserves up to 7,000 input and 1,600 output tokens. Spend limits use uncached standard text rates. [Agent model rates](https://developers.openai.com/api/docs/models/gpt-5.4-mini) · [Judge model rates](https://developers.openai.com/api/docs/models/gpt-5.4)
 
 | Approval ID | Schedule | Agent calls / cap | Judge calls / cap | Plan SHA-256 |
 | --- | --- | --- | --- | --- |
-| `TBD-28-reference-v1` | 9 shipped A/A pairs | 24 / $0.2466 | 20 / $0.8300 | `53ed2de7e71b78a9be628777d2b3047ba9f3e6074cf0288e5ed6bec2ef4f7812` |
-| `TBD-28-clarification-v1` | 8 shipped vs. wording pairs | 24 / $0.2466 | 16 / $0.6640 | `a10a783671f73823655284d546b458c40a844ef723db016777acf90f633d5d9c` |
-| `TBD-28-identity-routing-v1` | 8 shipped vs. routing pairs | 16 / $0.1644 | 20 / $0.8300 | `3ff02e23e4fe84ae735ec6d554d4663f068b9440accca6beae20e86057548f3c` |
+| `TBD-28-reference-v2` | 9 shipped A/A pairs | 24 / $0.2466 | 20 / $0.8300 | `da3c07bb4d70987543a7f005d1dd60ebe182ca9cb5b4173a40eea568ad4ddfae` |
 
-The proposed maximum is **$2.9816** across all three runs. The first run is capped at **$1.0766**. The paid plans passed offline validation of the schedules, judge windows, and spend reservations. Each run requires explicit authorization and the approved test-project key in `TBD_EVAL_OPENAI_API_KEY`. [Reference plan](../../tests/fixtures/agent_eval/plans/tbd-28-reference-v1.json) · [Clarification plan](../../tests/fixtures/agent_eval/plans/tbd-28-clarification-v1.json) · [Routing plan](../../tests/fixtures/agent_eval/plans/tbd-28-identity-routing-v1.json)
+The proposed maximum is **$1.0766**. The revised plan passed offline validation of the schedule, judge windows, and spend reservations. The run requires separate authorization and the approved test-project key in `TBD_EVAL_OPENAI_API_KEY`. Re-pin the candidate comparison selected after the reference results are reported and the release tolerances are frozen. [Reference rerun plan](../../tests/fixtures/agent_eval/plans/tbd-28-reference-v2.json) · [Clarification plan](../../tests/fixtures/agent_eval/plans/tbd-28-clarification-v1.json) · [Routing plan](../../tests/fixtures/agent_eval/plans/tbd-28-identity-routing-v1.json)
 
 ## Verification
 
