@@ -94,7 +94,31 @@ The measured run has no unresolved charges. The separately archived HTTP 403 att
 - Run manifest SHA-256 `6a9f6c8596b73d9c5cc63afc0acd27292a750c4bd01e14f1fa7bce3d37176c62`.
 - Sample SHA-256 `76d8e76ea31354e7c1cce8ddd62493a45ccae445eb5d40fa43457fe1b678e1a1`. The sample, labels, and original run artifacts are preserved.
 
-The saved rationale for `nickname-misattributed` gave partial credit for the correct name while identifying the false account attribution. The clarified recall rubric treats a correct answer with only missing attribution as `partial` and an explicit source claim contradicted by the evidence as `misses`. Offline reference cases cover correct attribution, omitted attribution, and false attribution. The revised plan awaits approval for a new paid check.
+The saved rationale for `nickname-misattributed` gave partial credit for the correct name while identifying the false account attribution. The clarified recall rubric treats a correct answer with only missing attribution as `partial` and an explicit source claim contradicted by the evidence as `misses`. Offline reference cases cover correct attribution, omitted attribution, and false attribution.
+
+### Paid recall follow-up
+
+`TBD-29-ai-assisted-agreement-v2` returned **8/8 exact matches**, eight valid grades, and zero false passes under the clarified recall rubric. The conditional synthetic comparison met its offline rule with **three complete ties and six useful trials**. The combined spend for this run was **$0.033241**, with no unresolved requests. Promotion still requires unaided calibration.
+
+| Role | Calls | Input tokens | Output tokens | Reconciled spend |
+| --- | ---: | ---: | ---: | ---: |
+| Agreement judge | 8 | 3,113 | 569 | $0.016320 |
+| Comparison Agent | 4 | 2,960 | 159 | $0.002937 |
+| Comparison judge | 6 | 3,019 | 429 | $0.013984 |
+
+Both stages used judge `gpt-5.4-2026-03-05`. The comparison used the recorded shipped Agent profile with reference `dcd9bc26a119ca311e56228fb3211f699e5541cd` and evaluator `80b954c5102c64f3475ac96e04478e3470c1391b` as candidate. The original calibration-v2 sample and labels were reused with the clarified recall rubric.
+
+| Run pin | SHA-256 |
+| --- | --- |
+| Agreement plan | `15fea4fce5a3db0d1ee033ceea42af3857610fcfe20d75940a8ce64ad7e787cf` |
+| Agreement manifest | `3faddd09fa30998e93d990489be5f1e4c48ca974ef1b378dd25de96c000a0d4e` |
+| Saved agreement summary | `dd82c7b121ed254ea48455cb1b0c86b94b1bee617c0dfe0ecca4e4ee32d1418c` |
+| Comparison plan | `68680347f261c6bb8fc370013b978c845c5b1a2363c8d1de104213c6b798af9f` |
+| Comparison manifest | `5ec236216ffee0bcc4838a03abc01cc89f7041cc8d58c6d6b1d768bb3535ba90` |
+| Screening collection | `6e50e6952d27a2014a3da8047278bdddf7238aa0bf2da6cba1e12c84aa622ee0` |
+| Effective recall rubric | `a42f5326e41bf658e1f804cae6d88b5fa786199294e55e92759085b6245086d7` |
+
+The on-disk field `assisted_agreement_report_sha256` in both the comparison manifest and summary matches the SHA-256 of the exact saved agreement summary bytes. The earlier 7/8 run and the separate HTTP 403 billing entry remain recorded above. Labels and detailed traces stay local.
 
 ## Open gates
 
