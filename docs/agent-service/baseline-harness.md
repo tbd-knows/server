@@ -159,6 +159,20 @@ The ledger reconciled **$0.055582**. Agent usage was 8,607 input and 509 output 
 
 Test one instruction on the routing revision that asks TBD to identify itself and answer the other supported request in the same reply when both appear in one message. The price messages reached inference intact and both replies omitted the identity part of the mixed task. Keep the route, projection, and state guards fixed for that test. The social fallback needs its own scoped clarification test, with a reply-only greeting and a null typed question. Eligible tone projection is a separate hypothesis to test with a return message that does not repeat the brevity request. Keep the frozen thresholds for each comparison.
 
+## Prompt-only identity coverage screen
+
+The variant at `47bba3441f3990208d07fe667ef92a9f6af73009` adds one sentence to the identity guidance on routing revision `9a3c02cf48a2b15f6d4e514b6f522e7be27bbc32`.
+
+> When the user asks who you are and makes another supported request, briefly identify yourself as TBD and address the other request in the same reply.
+
+Policy 19 identifies this prompt revision. Both arms use `gpt-5.4-mini-2026-03-17`, the same routing, context projection, and schema. Baseline rendered SHA-256 `dfc144268e1fc6d40dedc6af9f0b5f9f43a7ea1adb60ed5698edf6757f0fd171`. Candidate rendered SHA-256 `8fc087b1c1909a13e9380c55a80b0d7b0f5e7bec1eca86308ee4d1450e49a545`. Removing the new sentence restores the baseline bytes exactly. [Identity guidance](../../src/tbd_server/agent/policy.md)
+
+The only scored improvement target is `identity-plus-price`. Both repeats must reach inference and return one linked observed reply that identifies TBD and chooses Cedar at $70. The evaluator requires both candidate target trials to be useful through the protected-case floor. The standalone `identity` and `intro-identity` controls retain local replies and zero dispatches. All cases preserve the brief, preferences, pause state, and both cutoffs. [Screening collection](../../tests/fixtures/agent_eval/identity-coverage-v1.json)
+
+The offline run at `38551b0e3a8522d0e66985c8b1491f58db4ce09d` verified the exact request and wire hashes for both price repeats in each arm. Projected context, model, schema, and output limit matched. Both arms committed the scripted whole-message reply on both repeats with no state changes. The controls stayed local. Six complete controlled ties triggered `reject_thresholds` on the required paired win. Both protected cases passed every repeat. Ruff passed, the focused harness and evaluator suites passed 115 tests, and the disposable PostgreSQL suite passed 404 tests with two paid opt-in skips. Controlled manifest SHA-256 `fa3cafca20eda737b986bab4eb68237d908d7d0ddb2a4cde47a61a85ae88583f`.
+
+The proposed paid plan `TBD-28-identity-coverage-v1` schedules six pairs with two repeats per case. The caps are eight Agent calls for **$0.0822** and 12 judge calls for **$0.4980**, or **$0.5802** combined. It retains the previous input and output limits, the dated judge, and the 600-second total limit. Plan SHA-256 `b55f6125cdc02dddc9776a72db03734bbff4e3caac422f6b094ac7de61926125`. Paid execution requires separate approval. The finalist remains subject to the frozen release gates, held-out evaluation, and unaided judge calibration before promotion. [Pinned screening plan](../../tests/fixtures/agent_eval/plans/tbd-28-identity-coverage-v1.json)
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
