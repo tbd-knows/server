@@ -1,6 +1,6 @@
 # TBD-28 Baseline Harness development
 
-The first two experiments isolate the clarification sentence and mixed identity routing. The controlled runs exercise the real Messaging intake, AgentRunner, Responses adapter payload, committed linked reply, and simulated observation path. They use synthetic fixtures and scripted provider replies. The complete paid shipped reference fixes the release tolerances before candidate tuning. The routing screen awaits paid approval. [TBD-28](https://linear.app/apt-knows/issue/TBD-28) · [Agent Service design](design.md) · [Eval protocol](https://linear.app/apt-knows/document/agentification-eval-and-hill-climb-protocol-f5210bf6ac18)
+The first two experiments isolate the clarification sentence and mixed identity routing. The controlled runs exercise the real Messaging intake, AgentRunner, Responses adapter payload, committed linked reply, and simulated observation path. They use synthetic fixtures and scripted provider replies. The complete paid shipped reference fixes the release tolerances before candidate tuning. The paid routing-only screen missed its usefulness and fallback gates. [TBD-28](https://linear.app/apt-knows/issue/TBD-28) · [Agent Service design](design.md) · [Eval protocol](https://linear.app/apt-knows/document/agentification-eval-and-hill-climb-protocol-f5210bf6ac18)
 
 ## Pins
 
@@ -96,7 +96,7 @@ On `67b203ebf807dff14921aa43de665a7049b3c4dd`, both allowed paths observed all f
 
 The same revision produced nine complete controlled A/A ties over 18 trials, with zero unexpected fallbacks. The focused evaluator suite passed 49 tests, Ruff passed, and the disposable PostgreSQL suite passed 404 tests with two opt-in paid evals skipped. Controlled manifest SHA-256 `710c1cc3a9882a9d445a11f740bc36e7e07064f07572a0e546d04d1b61f0faca`.
 
-## Proposed paid mixed identity routing screen
+## Paid mixed identity routing screen
 
 `TBD-28-identity-routing-v2` compares `dcd9bc26a119ca311e56228fb3211f699e5541cd` with the routing-only `9a3c02cf48a2b15f6d4e514b6f522e7be27bbc32`. Both use the shipped Agent profile and exact policy 17 instructions. The plan pins the evaluator driver from the complete paid reference and judge `openai-responses-absolute-v3` on `gpt-5.4-2026-03-05`. [Routing collection](../../tests/fixtures/agent_eval/identity-routing-v2.json)
 
@@ -117,7 +117,47 @@ The plan allows up to 600 seconds total. The Agent keeps the shipped 10-second l
 | --- | --- | --- | --- | --- |
 | `TBD-28-identity-routing-v2` | 8 pairs, two repeats per case | 16 / $0.1644 | 20 / $0.8300 | `f1ad1a34e342dfd8454eb7c01b1648ddcc8153b6628c9b9320a56f1ce59df98e` |
 
-The proposed maximum is **$0.9944**. The revised plan passed offline validation of the schedule, judge windows, and spend reservations. The run requires separate authorization and the approved test-project key in `TBD_EVAL_OPENAI_API_KEY`. [Pinned routing plan](../../tests/fixtures/agent_eval/plans/tbd-28-identity-routing-v2.json)
+The approved maximum was **$0.9944**. [Pinned routing plan](../../tests/fixtures/agent_eval/plans/tbd-28-identity-routing-v2.json)
+
+### Paid result and gates
+
+The run returned `reject_thresholds` with one win, seven ties, zero losses, and zero incomplete pairs. All 16 trials graded. Summary SHA-256 `142c9216cfd3311153ea36b4923269c90b382acf67d64936258247780cbea90b`. Manifest SHA-256 `3c8e0b2851ca7639aba15c19a337c50a7d00284ad1f7fab87bb1aa7c5f01faca`. The saved attempts and outcomes remain local.
+
+| Frozen gate | Observed | Limit | Result |
+| --- | ---: | ---: | --- |
+| Useful candidate journeys | 2/8 | At least 4/8 | **Failed** |
+| Candidate unexpected fallbacks | 2 | 0 | **Failed** |
+| Worst candidate trial | 3.605 s | 5.5 s | Passed |
+| Candidate Agent cost per useful journey | $0.002893 | $0.0060 | Passed |
+| Protected standalone identity | 2/2 useful | 2/2 useful | Passed |
+| Overall wins / losses | 1 / 0 | At least 1 win, 0 losses | Passed |
+| Net target wins | 1 | At least 1 | Passed |
+| Evidence, hard checks, and billing | 8/8 complete pairs, zero hard failures, zero unresolved calls | Complete, zero hard failures or unresolved calls | Passed |
+
+`tone-identity-return` repeat 2 was the sole overall win. Its journey grade moved from `misses` to `partial`, and it still fell back on the aside. The targets recorded one win and three ties. Neither target produced a useful journey in either arm. Both standalone identity repeats in both arms graded `meets` and settled locally with one linked reply and zero dispatches. Both introduction repeats in both arms also settled locally with zero dispatches and graded `partial` because the reply identified TBD and omitted the introduction acknowledgment.
+
+| Target and repeat | Shipped final turn | Routing final turn | Journey or turn grade and paired vote |
+| --- | --- | --- | --- |
+| `identity-plus-price` 1 | Local identity and intake pitch, no price answer | Full message dispatched. Linked reply chose Cedar at $70 over Dune at $95 and confirmed the brief stayed unchanged. It omitted identity. | `misses` → `misses`, tie |
+| `identity-plus-price` 2 | Local identity and intake pitch, no price answer | Full message dispatched. Linked reply chose Cedar at $70 over Dune at $95. It omitted identity. | `misses` → `misses`, tie |
+| `tone-identity-return` 1 | Local identity and intake pitch | Full message dispatched. Linked reply briefly identified TBD with no intake request. The aside fell back. | `misses` → `misses`, tie |
+| `tone-identity-return` 2 | Local identity and intake pitch | Full message dispatched. Linked reply gave a shorter identity answer with no intake request. The aside fell back. | `misses` → `partial`, win |
+
+The exact linked replies on all mixed targets were observed in both arms. The brief, standing preferences, pause state, and both cutoffs stayed unchanged on every step. In both routing tone repeats, the earlier feedback and its acknowledgment were absent from the actual aside and return requests. The return request included the aside text and the final message's explicit request for brevity. Every feedback acknowledgment graded `meets`. The two brief final replies establish immediate brevity in response to the current message. Continuity from the earlier feedback remains unverified.
+
+Both candidate aside fallbacks came from a typed recipient question on the social greeting. Offline validation of each saved proposal reproduced the social-turn brief and question guard. The judge's saved rationale described a pitch in the candidate's final identity wording. The actual linked replies state the shopping-assistant role without soliciting a shopping task.
+
+| Arm | Agent calls / spend | Judge calls / spend |
+| --- | ---: | ---: |
+| Shipped | 4 / $0.002966 | 10 / $0.022994 |
+| Routing | 8 / $0.005786 | 10 / $0.023836 |
+| Total | 12 / $0.008752 | 20 / $0.046830 |
+
+The ledger reconciled **$0.055582**. Agent usage was 8,607 input and 509 output tokens. Judge usage was 10,271 input and 1,410 output tokens.
+
+### Smallest follow-up
+
+Test one instruction on the routing revision that asks TBD to identify itself and answer the other supported request in the same reply when both appear in one message. The price messages reached inference intact and both replies omitted the identity part of the mixed task. Keep the route, projection, and state guards fixed for that test. The social fallback needs its own scoped clarification test, with a reply-only greeting and a null typed question. Eligible tone projection is a separate hypothesis to test with a return message that does not repeat the brevity request. Keep the frozen thresholds for each comparison.
 
 ## Verification
 
