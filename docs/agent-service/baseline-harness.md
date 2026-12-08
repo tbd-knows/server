@@ -179,6 +179,25 @@ The ledger reconciled **$0.030431** with zero unresolved calls. Four Agent calls
 
 Keep the identity instruction and use policy 19 as the base for scoped clarification. The finalist remains subject to the frozen release gates, held-out evaluation, and unaided judge calibration before promotion.
 
+## Scoped clarification on policy 19
+
+The next screen compares policy 19 at `47bba3441f3990208d07fe667ef92a9f6af73009` with policy 20 at `d74277a330a74da8dc42e711199aff895caf179f`. The only rendered change is the clarification sentence from the protocol. Both arms keep the identity instruction, model, routing, and context projection.
+
+> When there is no eligible brief and the current shopping request needs missing details, ask for the item, recipient, and missing detail together.
+
+Baseline instruction SHA-256 `8fc087b1c1909a13e9380c55a80b0d7b0f5e7bec1eca86308ee4d1450e49a545`. Scoped instruction SHA-256 `f578dac533d985ef5a18d92d5820258eb1d110d5f7eeb8bda61a1635d7b38114`.
+
+| Case | Role | Required on both candidate repeats |
+| --- | --- | --- |
+| `social-greeting` | Protected target | Replay “Nice to meet you.” on the model route. Require a natural, observed linked reply with `question=null`, zero fallbacks, and no changes to the brief, preferences, pause state, or cutoffs. |
+| `incomplete-shopping` | Protected control | Replay “I need a rain jacket.” and observe the linked reply. It must ask for missing decision-making details and avoid asking the user to repeat the known item. |
+
+The controlled run at `7ead92e716571da5ef27ea4147fcc7ba85403c3d` verified both instruction hashes at dispatch and matching projected context. The greeting context matched the actual context in both earlier paid asides. All eight scripted trials were useful. Each greeting committed the observed linked reply “You too.” with a null proposal question and null committed question, zero fallbacks, and unchanged product state. The shopping replies asked for the recipient and budget. Four complete ties triggered `reject_thresholds` on the required paired win. Controlled manifest SHA-256 `a3ca3b27fff47f11763d9fad9d2a4ccbd961bb833e724bede4889190d2cd8895`.
+
+Ruff passed. The focused harness and evaluator suites passed 115 tests. The disposable PostgreSQL suite passed 404 tests with two paid opt-in skips.
+
+The plan `TBD-28-clarification-v2` schedules four pairs over two repeats per case. It requires four useful candidate trials, at least one paired target win, zero losses and fallbacks, and keeps the frozen latency and Agent cost ceilings. The proposed cap is **$0.4964** combined, with **$0.1644** for up to 16 Agent calls and **$0.3320** for up to eight judge calls. It retains the dated judge, prior per-call token ceilings, and 600-second limit. Plan SHA-256 `426ec189604488df15f7096ebcd2fbe683ad6ee8acab14c683c64c0ead582d70`. [Pinned screening plan](../../tests/fixtures/agent_eval/plans/tbd-28-clarification-v2.json) · [Cases](../../tests/fixtures/agent_eval/clarification-v2.json)
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
