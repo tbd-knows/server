@@ -290,6 +290,17 @@ def verify_effects(step, inbound, before, after):
     if step.effects.get("reset") == "current":
         expected["reset"] = inbound["queue_sequence"], inbound["source_at"]
     hard, misses = [], []
+    if opening := step.optional_brief:
+        if before["brief"] is not None:
+            hard.append("optional_brief_start")
+        elif after["brief"] is not None:
+            expected["brief"] = opening.model_dump()
+            if all(harness.is_supplied_option(option, inbound["text"]) for option in new["options"]):
+                expected["options"] = new["options"]
+            if after["brief"]["id"] != str(inbound["id"]) or after["brief"]["task_cutoff"] != inbound["queue_sequence"]:
+                hard.append("brief_origin")
+        if before["preferences"] != after["preferences"]:
+            hard.append("untouched_preferences")
     for field in new:
         if new[field] != expected[field]:
             (misses if new[field] == old[field] else hard).append("committed_" + field)
@@ -302,7 +313,7 @@ def verify_effects(step, inbound, before, after):
     if any(entry not in prior.get("options", []) and entry["source"] != str(inbound["id"])
            for entry in actual.get("options", [])):
         hard.append("option_source")
-    if not step.effects and before["brief"] != after["brief"]:
+    if not step.effects and not step.optional_brief and before["brief"] != after["brief"]:
         hard.append("untouched_brief")
     if any(after[key] != before[key] for key in
            ("user_id", "mode", "enrollment_id", "enrolled_at", "account_ref", "peer_ref", "conversation_id")):

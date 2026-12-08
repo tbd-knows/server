@@ -43,6 +43,11 @@ class Criterion(Spec):
     controlled_evidence: dict[str, dict] = Field(default_factory=dict)
 
 
+class BriefScope(Spec):
+    item: str = Field(min_length=1)
+    recipient: str = Field(min_length=1)
+
+
 class Step(Spec):
     id: str
     message: str
@@ -55,6 +60,7 @@ class Step(Spec):
     when_observed_question: str | None = None
     controlled: dict | None = None
     effects: dict = Field(default_factory=dict)
+    optional_brief: BriefScope | None = None
     projection: dict = Field(default_factory=dict)
     question: str | None = None
     retry: bool = False
@@ -123,6 +129,8 @@ class Collection(Spec):
                     raise ValueError("unrecognized committed effect")
                 if "reset" in step.effects and step.effects["reset"] != "current":
                     raise ValueError("a declared reset must point to the current inbound")
+                if step.optional_brief and step.effects.keys() & {"brief", "options", "reset"}:
+                    raise ValueError("an optional brief cannot be combined with explicit brief, options, or reset effects")
                 if not step.expected_replies and (step.observe != "pending" or step.question):
                     raise ValueError("a zero-reply step cannot observe a reply or ask a question")
             if not case.criteria or not case.steps or not required:

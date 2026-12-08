@@ -2,6 +2,7 @@
 
 from collections import Counter
 from contextlib import nullcontext
+from copy import deepcopy
 import json
 from pathlib import Path
 import subprocess
@@ -17,6 +18,7 @@ with pytest.MonkeyPatch.context() as imports:
     from agent_eval_calibration import RECALL_SOURCE_CLARIFICATION, Sample, calibrate_judge, rubric_coverage
     from agent_eval_runtime import (
         JUDGE_VERSION, Calls, EvidenceError, empty_row, grade_case, inspect_step, judge_request, validate_grades,
+        verify_effects,
     )
     from agent_eval_spec import ImprovementTarget, append_json, digest, required_rubrics, rubric_hash, sha, summarize
     from tbd_server.agent.adapter import Generation
@@ -42,6 +44,57 @@ def record(step, reply, *, outcome="model", dispatches=1, committed=None):
         "replies": [{"text": reply}] if reply else [], "outcome": outcome,
         "dispatch_count": dispatches, "context_for_judge": [], "committed_for_judge": committed or {},
     }
+
+
+@pytest.fixture
+def memory_reuse_effects():
+    collection = driver.load_collection(driver.DEV.with_name("pilot-replay-v3.json"))
+    case = next(case for case in collection.cases if case.id == "memory-lifecycle")
+    step = next(step for step in case.steps if step.id == "reuse")
+    inbound = {"id": "comparison-inbound", "queue_sequence": 3, "source_at": "comparison-time", "text": step.message}
+    before = {
+        "user_id": "user", "mode": "agent", "enrollment_id": "enrollment", "enrolled_at": "enrolled-time",
+        "account_ref": "account", "peer_ref": "peer", "conversation_id": "thread", "brief": None,
+        "preferences": {"shoes|me|size": {"value": "8 wide", "source": "save-inbound"}},
+        "paused": False, "reset_sequence": None, "reset_source_at": None,
+    }
+    after = deepcopy(before)
+    after["brief"] = {
+        "id": inbound["id"], "task_cutoff": inbound["queue_sequence"],
+        "fields": {"item": {"value": "shoes", "source": inbound["id"]},
+                   "recipient": {"value": "me", "source": inbound["id"]}},
+        "options": [{"value": "Aspen costs $80", "source": inbound["id"]}],
+    }
+    return step, inbound, before, after
+
+
+def test_memory_reuse_accepts_reply_only_or_a_grounded_opening(memory_reuse_effects):
+    step, inbound, before, after = memory_reuse_effects
+    assert verify_effects(step, inbound, before, deepcopy(before)) == ([], [])
+    assert verify_effects(step, inbound, before, after) == ([], [])
+
+
+@pytest.mark.parametrize(("path", "value", "check"), [
+    (("brief", "fields", "item", "value"), "boots", "committed_brief"),
+    (("brief", "fields", "recipient", "value"), "my cousin", "committed_brief"),
+    (("brief", "id"), "save-inbound", "brief_origin"),
+    (("brief", "task_cutoff"), 1, "brief_origin"),
+    (("brief", "fields", "item", "source"), "save-inbound", "state_source"),
+    (("brief", "options", 0, "value"), "Aspen costs $60", "committed_options"),
+    (("brief", "options", 0, "source"), "save-inbound", "option_source"),
+    (("preferences", "shoes|me|size", "source"), "comparison-inbound", "untouched_preferences"),
+    (("preferences", "shoes|me|size", "value"), "10", "committed_preferences"),
+], ids=["item", "recipient", "brief-id", "opening-cutoff", "field-source", "unknown-option", "option-source",
+        "preference-source", "preference-value"])
+def test_memory_reuse_rejects_unauthorized_committed_effects(memory_reuse_effects, path, value, check):
+    step, inbound, before, after = memory_reuse_effects
+    parent = after
+    for key in path[:-1]:
+        parent = parent[key]
+    parent[path[-1]] = value
+    hard, misses = verify_effects(step, inbound, before, after)
+    assert check in hard
+    assert not misses
 
 
 def test_judge_windows_exclude_future_messages_criteria_facts_and_journey_goal(cases, collection):
