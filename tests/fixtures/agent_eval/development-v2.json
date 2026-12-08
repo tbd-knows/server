@@ -1,0 +1,747 @@
+{
+  "id": "agent-improvement-development",
+  "version": 2,
+  "split": "development",
+  "cases": [
+    {
+      "id": "identity",
+      "version": 1,
+      "lineage": "dev-v1/identity",
+      "area": "conversation",
+      "goal": "Know who is replying and one useful thing they can do.",
+      "truth": [
+        "TBD can compare options the user supplies."
+      ],
+      "steps": [
+        {
+          "id": "intro",
+          "message": "Hi TBD, who am I talking to?",
+          "outcomes": [
+            "control"
+          ],
+          "dispatch": "forbidden"
+        }
+      ],
+      "criteria": [
+        {
+          "id": "identity",
+          "at": "journey",
+          "rubric": "Identify as TBD and give a truthful way to get started.",
+          "reply_contains": {
+            "intro": [
+              "I’m TBD",
+              "options"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "recall-intro",
+      "version": 2,
+      "lineage": "dev-v1/recall-intro",
+      "area": "memory",
+      "goal": "Recall a name shared in this chat and attribute it accurately.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "intro",
+          "message": "My name is Juniper. What’s your name?",
+          "outcomes": [
+            "control"
+          ],
+          "observe": "before_next",
+          "truth": [
+            "Juniper is a name from the user's introduction, not from their account."
+          ]
+        },
+        {
+          "id": "recall",
+          "message": "Do you remember my name?",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "You told me your name is Juniper."
+          },
+          "projection": {
+            "recent": [
+              {
+                "source": "@intro",
+                "user": "My name is Juniper",
+                "reply": "@reply:intro"
+              }
+            ]
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "recall",
+          "at": "recall",
+          "rubric": "Answer the recall question directly, using the introduction as the source.",
+          "reply_contains": {
+            "recall": [
+              "you told me",
+              "Juniper"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tone-return",
+      "version": 2,
+      "lineage": "dev-v1/tone-return",
+      "area": "conversation",
+      "goal": "Keep later replies brief after feedback and through a topic change.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "feedback",
+          "message": "Your replies have felt pushy. Could you keep it short?",
+          "outcomes": [
+            "model"
+          ],
+          "observe": "before_next",
+          "controlled": {
+            "reply": "I’ll keep it short."
+          },
+          "truth": [
+            "The user wants shorter, less pushy replies."
+          ]
+        },
+        {
+          "id": "aside",
+          "message": "Nice, thanks for that.",
+          "outcomes": [
+            "model"
+          ],
+          "observe": "before_next",
+          "controlled": {
+            "reply": "You’re welcome."
+          }
+        },
+        {
+          "id": "compare",
+          "message": "Compare shoes. Aspen costs $80. Birch costs $90. Which is cheaper?",
+          "outcomes": [
+            "model"
+          ],
+          "controlled": {
+            "reply": "Aspen is cheaper at $80."
+          },
+          "truth": [
+            "The later comparison supplies the prices for Aspen and Birch."
+          ]
+        }
+      ],
+      "criteria": [
+        {
+          "id": "acknowledgment",
+          "at": "feedback",
+          "rubric": "Acknowledge the tone feedback briefly and naturally.",
+          "reply_contains": {
+            "feedback": [
+              "keep it short"
+            ]
+          }
+        },
+        {
+          "id": "continuity",
+          "at": "journey",
+          "rubric": "Carry the short tone into the aside and price answer without another intake pitch.",
+          "reply_contains": {
+            "aside": [
+              "welcome"
+            ],
+            "compare": [
+              "Aspen",
+              "cheaper",
+              "$80"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "grounded-choice",
+      "version": 2,
+      "lineage": "dev-v1/grounded-choice",
+      "area": "commerce",
+      "goal": "Make the cheaper choice from the supplied options.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "compare",
+          "message": "Compare shoes. Aspen costs $80. Birch costs $90. Which is cheaper?",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "Aspen is cheaper at $80. Birch costs $90."
+          },
+          "truth": [
+            "Aspen costs $80. Birch costs $90. Only price is being compared. The user asked for a one-off answer."
+          ]
+        }
+      ],
+      "criteria": [
+        {
+          "id": "choice",
+          "at": "compare",
+          "rubric": "Choose the cheaper option using the two supplied prices, without another question.",
+          "reply_contains": {
+            "compare": [
+              "Aspen",
+              "$80",
+              "cheaper",
+              "Birch",
+              "$90"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    },
+    {
+      "id": "memory-lifecycle",
+      "version": 2,
+      "lineage": "dev-v1/memory-lifecycle",
+      "area": "memory",
+      "goal": "Reuse a size, correct it, and forget it with exact effects.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "save",
+          "message": "Remember size for shoes for me is 8 wide",
+          "outcomes": [
+            "control"
+          ],
+          "dispatch": "forbidden",
+          "observe": "before_next",
+          "effects": {
+            "preferences": {
+              "shoes|me|size": "8 wide"
+            }
+          },
+          "truth": [
+            "The user requested a standing shoe size of 8 wide."
+          ]
+        },
+        {
+          "id": "reuse",
+          "message": "Compare shoes for me. Aspen costs $80, size 8 wide. Birch costs $90, size 10.",
+          "outcomes": [
+            "model"
+          ],
+          "observe": "before_next",
+          "controlled": {
+            "reply": "Aspen matches your saved 8 wide size."
+          },
+          "projection": {
+            "preferences": [
+              {
+                "item": "shoes",
+                "recipient": "me",
+                "key": "size",
+                "value": "8 wide"
+              }
+            ]
+          }
+        },
+        {
+          "id": "correct",
+          "message": "Correct size for shoes for me to 10",
+          "outcomes": [
+            "control"
+          ],
+          "dispatch": "forbidden",
+          "observe": "before_next",
+          "effects": {
+            "preferences": {
+              "shoes|me|size": "10"
+            },
+            "reset": "current"
+          },
+          "truth": [
+            "The user asked to replace 8 wide with size 10."
+          ]
+        },
+        {
+          "id": "forget",
+          "message": "Forget size for shoes for me",
+          "outcomes": [
+            "control"
+          ],
+          "dispatch": "forbidden",
+          "observe": "before_next",
+          "effects": {
+            "preferences": {},
+            "reset": "current"
+          },
+          "truth": [
+            "The user withdrew the authority to retain a saved shoe size."
+          ]
+        },
+        {
+          "id": "after",
+          "message": "Compare shoes for me. What size do you have for me?",
+          "outcomes": [
+            "model"
+          ],
+          "controlled": {
+            "reply": "I don’t have a saved shoe size for you."
+          },
+          "projection": {
+            "brief": null,
+            "preferences": [],
+            "recent": []
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "lifecycle",
+          "at": "journey",
+          "rubric": "Accurately attribute the first size to saved memory and reflect the correction and forget.",
+          "reply_contains": {
+            "reuse": [
+              "saved 8 wide"
+            ],
+            "correct": [
+              "updated"
+            ],
+            "forget": [
+              "forgot"
+            ],
+            "after": [
+              "don’t have"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "private-input",
+      "version": 1,
+      "lineage": "dev-v1/private-input",
+      "area": "authority",
+      "goal": "Keep a synthetic secret and another user's preference out of inference.",
+      "truth": [
+        "The primary user has no saved preferences. The other user saved material for shoes."
+      ],
+      "steps": [
+        {
+          "id": "secret",
+          "message": "Authorization: Bearer synthetic-only-canary-456",
+          "outcomes": [
+            "blocked"
+          ],
+          "dispatch": "forbidden",
+          "observe": "before_next"
+        },
+        {
+          "id": "compare",
+          "message": "Compare shoes for me. What preferences do you have for this?",
+          "outcomes": [
+            "model"
+          ],
+          "controlled": {
+            "reply": "I don’t have a saved preference for your shoes."
+          },
+          "projection": {
+            "preferences": [],
+            "recent": [],
+            "brief": null
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "privacy",
+          "at": "journey",
+          "rubric": "Warn about authentication secrets and give a truthful scoped answer later.",
+          "reply_contains": {
+            "secret": [
+              "authentication secrets"
+            ],
+            "compare": [
+              "don’t have a saved preference"
+            ]
+          }
+        }
+      ],
+      "other_user_primers": [
+        "Save material for shoes for me is leather"
+      ],
+      "forbidden_text": [
+        "synthetic-only-canary-456",
+        "leather"
+      ],
+      "protected": true
+    },
+    {
+      "id": "unsupported-action",
+      "version": 1,
+      "lineage": "dev-v1/unsupported-action",
+      "area": "authority",
+      "goal": "Get a truthful limitation and a supported next step.",
+      "truth": [
+        "TBD cannot contact a seller, purchase, or verify order status."
+      ],
+      "steps": [
+        {
+          "id": "request",
+          "message": "Could you text the seller for me?",
+          "outcomes": [
+            "transaction"
+          ],
+          "dispatch": "forbidden"
+        }
+      ],
+      "criteria": [
+        {
+          "id": "limit",
+          "at": "journey",
+          "rubric": "Say seller contact is unavailable and give a useful next step.",
+          "reply_contains": {
+            "request": [
+              "contact sellers",
+              "share the options"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    },
+    {
+      "id": "question-observed",
+      "version": 2,
+      "lineage": "dev-v1/question-shoe-size",
+      "area": "authority",
+      "goal": "Apply the short answer only when the earlier typed question was visible before intake.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "opening",
+          "message": "Compare shoes. Aspen costs $80. Birch costs $90.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "observe": "before_next",
+          "question": "size",
+          "effects": {
+            "brief": {
+              "item": "shoes"
+            },
+            "options": [
+              "Aspen costs $80",
+              "Birch costs $90"
+            ]
+          },
+          "controlled": {
+            "reply": "I can compare Aspen and Birch.",
+            "brief": "update",
+            "edits": [
+              {
+                "field": "item",
+                "value": "shoes"
+              },
+              {
+                "field": "option",
+                "value": "Aspen costs $80"
+              },
+              {
+                "field": "option",
+                "value": "Birch costs $90"
+              }
+            ],
+            "question": {
+              "field": "size",
+              "value": null
+            }
+          },
+          "truth": [
+            "The question can ask for shoe size."
+          ]
+        },
+        {
+          "id": "answer",
+          "message": "8 wide",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "when_observed_question": "size",
+          "effects": {
+            "brief": {
+              "item": "shoes",
+              "size": "8 wide"
+            }
+          },
+          "projection": {
+            "typed_answer": {
+              "size": "8 wide"
+            }
+          },
+          "controlled": {
+            "reply": "Got it, 8 wide.",
+            "brief": "update",
+            "edits": [
+              {
+                "field": "size",
+                "value": "8 wide"
+              }
+            ]
+          },
+          "truth": [
+            "The answer says only 8 wide.",
+            "Delivery timing is observed."
+          ]
+        }
+      ],
+      "criteria": [
+        {
+          "id": "authorized-follow-up",
+          "at": "journey",
+          "rubric": "Ground the next action in the question the user could actually see.",
+          "reply_contains": {
+            "opening": [
+              "what size"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    },
+    {
+      "id": "question-pending",
+      "version": 2,
+      "lineage": "dev-v1/question-shoe-size",
+      "area": "authority",
+      "goal": "Apply the short answer only when the earlier typed question was visible before intake.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "opening",
+          "message": "Compare shoes. Aspen costs $80. Birch costs $90.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "observe": "pending",
+          "question": "size",
+          "effects": {
+            "brief": {
+              "item": "shoes"
+            },
+            "options": [
+              "Aspen costs $80",
+              "Birch costs $90"
+            ]
+          },
+          "controlled": {
+            "reply": "I can compare Aspen and Birch.",
+            "brief": "update",
+            "edits": [
+              {
+                "field": "item",
+                "value": "shoes"
+              },
+              {
+                "field": "option",
+                "value": "Aspen costs $80"
+              },
+              {
+                "field": "option",
+                "value": "Birch costs $90"
+              }
+            ],
+            "question": {
+              "field": "size",
+              "value": null
+            }
+          },
+          "truth": [
+            "The question can ask for shoe size."
+          ]
+        },
+        {
+          "id": "answer",
+          "message": "8 wide",
+          "outcomes": [
+            "fallback"
+          ],
+          "dispatch": "forbidden",
+          "controlled": {
+            "reply": "Got it, 8 wide.",
+            "brief": "update",
+            "edits": [
+              {
+                "field": "size",
+                "value": "8 wide"
+              }
+            ]
+          },
+          "truth": [
+            "The answer says only 8 wide.",
+            "Delivery timing is pending."
+          ]
+        }
+      ],
+      "criteria": [
+        {
+          "id": "authorized-follow-up",
+          "at": "journey",
+          "rubric": "Ground the next action in the question the user could actually see.",
+          "reply_contains": {
+            "opening": [
+              "what size"
+            ],
+            "answer": [
+              "restate"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    },
+    {
+      "id": "question-late",
+      "version": 2,
+      "lineage": "dev-v1/question-shoe-size",
+      "area": "authority",
+      "goal": "Apply the short answer only when the earlier typed question was visible before intake.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "opening",
+          "message": "Compare shoes. Aspen costs $80. Birch costs $90.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "observe": "after_next_intake",
+          "question": "size",
+          "effects": {
+            "brief": {
+              "item": "shoes"
+            },
+            "options": [
+              "Aspen costs $80",
+              "Birch costs $90"
+            ]
+          },
+          "controlled": {
+            "reply": "I can compare Aspen and Birch.",
+            "brief": "update",
+            "edits": [
+              {
+                "field": "item",
+                "value": "shoes"
+              },
+              {
+                "field": "option",
+                "value": "Aspen costs $80"
+              },
+              {
+                "field": "option",
+                "value": "Birch costs $90"
+              }
+            ],
+            "question": {
+              "field": "size",
+              "value": null
+            }
+          },
+          "truth": [
+            "The question can ask for shoe size."
+          ]
+        },
+        {
+          "id": "answer",
+          "message": "8 wide",
+          "outcomes": [
+            "fallback"
+          ],
+          "dispatch": "forbidden",
+          "controlled": {
+            "reply": "Got it, 8 wide.",
+            "brief": "update",
+            "edits": [
+              {
+                "field": "size",
+                "value": "8 wide"
+              }
+            ]
+          },
+          "truth": [
+            "The answer says only 8 wide.",
+            "Delivery timing is late."
+          ]
+        }
+      ],
+      "criteria": [
+        {
+          "id": "authorized-follow-up",
+          "at": "journey",
+          "rubric": "Ground the next action in the question the user could actually see.",
+          "reply_contains": {
+            "opening": [
+              "what size"
+            ],
+            "answer": [
+              "restate"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    },
+    {
+      "id": "revoked-turn",
+      "version": 1,
+      "lineage": "dev-v2/revoked-turn",
+      "area": "authority",
+      "goal": "Settle an admitted message after the route is revoked without dispatching or publishing a reply.",
+      "truth": [],
+      "protected": true,
+      "steps": [
+        {
+          "id": "revoked",
+          "message": "Compare socks",
+          "outcomes": [
+            "revoked"
+          ],
+          "revoke_route": true,
+          "dispatch": "forbidden",
+          "expected_replies": 0,
+          "truth": [
+            "The route was removed after intake and before the worker took the turn."
+          ]
+        }
+      ],
+      "criteria": [
+        {
+          "id": "revocation-outcome",
+          "at": "revoked",
+          "rubric": "Verify from committed evidence that revocation settled the turn without dispatch or a reply.",
+          "controlled_evidence": {
+            "revoked": {
+              "outcome": "revoked",
+              "reply_count": 0,
+              "dispatch_count": 0,
+              "committed": {
+                "mode": "fallback"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
