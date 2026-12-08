@@ -1,6 +1,6 @@
 # TBD-29 qualification report
 
-The controlled checks and the R1–R5 regressions passed. Full qualification remains open for Robel Kebede’s unaided labels, exact-match judge calibration, and an authorized bounded provider comparison. [TBD-29](https://linear.app/apt-knows/issue/TBD-29) · [Draft PR #13](https://github.com/tbd-knows/server/pull/13)
+TBD-29 delivers the independently reviewed evaluator for harness development. The controlled checks, R1–R5 regressions, and completed bounded paid comparison against `dcd9bc2` provide development evidence. Robel Bruk and Robel Kebede approved this acceptance scope. [TBD-29](https://linear.app/apt-knows/issue/TBD-29) · [Draft PR #13](https://github.com/tbd-knows/server/pull/13)
 
 ## Pins
 
@@ -13,10 +13,11 @@ The controlled checks and the R1–R5 regressions passed. Full qualification rem
 | Corrected evaluator execution revision | `fab2ce4304e01d359965b40d51402b7f167689a9` |
 | Head under R4 follow-up review | `cd6bb8bf49be7fc6bf2395c6238e070fa250bd1f` |
 | R4 follow-up execution revision | `9c3adb36d3a7c39c42158c2981242a37517c490f` |
+| Independently approved evaluator and report before the scope update | `ddfc4218e8d53f4ad853fcbe6fbed07f66e517a7` |
 | Recorded shipped profile | `gpt-5.4-mini-2026-03-17`, `openai-responses-v1`, policy 17, context 11, schema 1, `store: false` |
 | Shipped system instruction SHA-256 | `dfc144268e1fc6d40dedc6af9f0b5f9f43a7ea1adb60ed5698edf6757f0fd171` |
 
-The runs used the recorded profile through the production adapter with local mock transport. The read-only controlled judge used pinned reply and committed-state checks. Full synthetic traces stay local under `.agent-eval/r1-r5-*/`. [Run guide](eval.md)
+The controlled runs used the recorded profile through the production adapter with local mock transport. The read-only controlled judge used pinned reply and committed-state checks. Full synthetic traces stay local under `.agent-eval/r1-r5-*/`. [Run guide](eval.md)
 
 ## Independent review findings
 
@@ -58,6 +59,7 @@ The evaluator test file passed all 13 tests, including the three new R4 regressi
 - `uv run --locked ruff check .` passed.
 - `uv run --locked python scripts/run_database_tests.py -q -rs` passed 357 tests. Two existing provider evals skipped because they require `TBD_RUN_AGENT_EVAL=1` and the approved model and credentials. Starlette emitted one existing deprecation warning. `initdb`, `pg_ctl`, and `createdb` were on PATH.
 - `qualify aa` and the controlled shipped-reference `compare` exited 0. The quality, state, missing evidence, retry, abstention, and budget probes exited 1 with their expected decisions. The target and unexpected-reply-count comparisons also exited 1.
+- At `ddfc4218e8d53f4ad853fcbe6fbed07f66e517a7`, Ruff passed and the disposable PostgreSQL suite passed 380 tests with the two opt-in paid evals skipped.
 
 ## Frozen manifests
 
@@ -98,7 +100,7 @@ The saved rationale for `nickname-misattributed` gave partial credit for the cor
 
 ### Paid recall follow-up
 
-`TBD-29-ai-assisted-agreement-v2` returned **8/8 exact matches**, eight valid grades, and zero false passes under the clarified recall rubric. The conditional synthetic comparison met its offline rule with **three complete ties and six useful trials**. The combined spend for this run was **$0.033241**, with no unresolved requests. Promotion still requires unaided calibration.
+`TBD-29-ai-assisted-agreement-v2` returned **8/8 exact matches**, eight valid grades, and zero false passes under the clarified recall rubric. The conditional synthetic comparison met its offline rule with **three complete ties and six useful trials**. The combined spend for this run was **$0.033241**, with no unresolved requests. The agreement and comparison are development evidence, including verification of the paid provider path.
 
 | Role | Calls | Input tokens | Output tokens | Reconciled spend |
 | --- | ---: | ---: | ---: | ---: |
@@ -122,6 +124,5 @@ The on-disk field `assisted_agreement_report_sha256` in both the comparison mani
 
 ## Open gates
 
-- Robel Kebede is the sole calibration labeler. The eight verdicts collected in the calibration-v2 walkthrough are recorded locally as AI-assisted practice. The default calibration-v3 sample has eight fresh blinded examples covering the same four rubrics. Its SHA-256 is `0ce052554ef9dc7fa5d462c12bc5ff1896e265823f12a2962e83311bf22751e4`. Calibration requires an unaided complete form, a pass and nonpass per rubric, exact judge matches, and reconciled costs.
-- Obtain independent re-review, fresh approval for the re-pinned paid plans, and access to approved test credentials. Run one calibration and then, if the judge qualifies, one bounded synthetic provider comparison. Reconcile all potentially billed attempts.
-- Complete independent review and obtain explicit merge approval from Robel Bruk and Robel Kebede. Begin TBD-28 after the evaluator qualifies, the PR merges, and the go-ahead is relayed.
+- Before promoting any harness candidate, qualify the pinned judge on fresh, blinded examples graded unaided by Robel Kebede. Require exact agreement and at least one human pass and one human nonpass for every required rubric at its pinned hash. Resolve abstentions and reconcile calibration costs. The V5 verdicts were archived privately as AI-assisted practice and the run closed at $0 with zero provider calls.
+- PR #13 awaits explicit merge approval from Robel Bruk and Robel Kebede. Begin TBD-28 after the PR merges and the go-ahead is relayed.
