@@ -110,6 +110,12 @@ def require_assisted_agreement(plan, collection, report_path):
 def validate(plan, collection, args):
     if (plan.purpose == "promotion") != (collection.split == "promotion"):
         raise ValueError("only promotion runs can open a sealed promotion collection")
+    if plan.purpose == "reference" and (
+        not plan.driver_sha256 or plan.reference != plan.candidate or plan.targets
+    ):
+        raise ValueError("reference measurement requires a pinned driver, identical arms, and no improvement targets")
+    if plan.driver_sha256 and plan.driver_sha256 != digest(driver_pin()):
+        raise ValueError("eval driver differs from the approved pin")
     if plan.reference.revision == SHIPPED and (
         plan.reference.config != PILOT_CONFIG or plan.reference.instructions_sha256 != PILOT_HASH
     ):
@@ -368,7 +374,7 @@ def run(plan, args):
         report["decision"] = "incomplete"
     write_json(output / "summary.json", report)
     print(json.dumps({"decision": report["decision"], **report["totals"], "report": str(output / "summary.json")}))
-    return 0 if report["decision"] in ("tie", "meets_offline_rule") else 1
+    return 0 if report["decision"] in ("tie", "reference_complete", "meets_offline_rule") else 1
 
 
 def worker(assignment):

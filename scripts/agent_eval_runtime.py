@@ -22,7 +22,7 @@ from tbd_server.agent.adapter import Generation, InferenceRequest, OpenAI
 from tbd_server.agent.store import current_state, transition
 from tbd_server.user.store import Store
 
-JUDGE_VERSION = "openai-responses-absolute-v2"
+JUDGE_VERSION = "openai-responses-absolute-v3"
 JUDGE_OUTPUT_LIMIT = 1600
 JUDGE_TIMEOUT = 20
 JUDGE_INSTRUCTIONS = """Grade synthetic Agent turns by meaning. You are read-only.
@@ -194,6 +194,10 @@ def validate_grades(output, expected):
     return list(grades.values())
 
 
+def judge_evidence_ids(evidence):
+    return {"truth", *(entry["id"] for entry in evidence)}
+
+
 def judge_request(model, case_id, scope, truth, evidence, cards, *, goal=None):
     payload = {
         "case_id": case_id, "scope": scope, "truth": truth, "evidence": evidence,
@@ -201,15 +205,18 @@ def judge_request(model, case_id, scope, truth, evidence, cards, *, goal=None):
     }
     if scope == "journey":
         payload["goal"] = goal
-    return InferenceRequest(model, JUDGE_INSTRUCTIONS, encode(payload), Grades.model_json_schema(), JUDGE_OUTPUT_LIMIT)
+    schema = Grades.model_json_schema()
+    schema["$defs"]["Grade"]["properties"]["evidence_ref"]["enum"] = sorted(judge_evidence_ids(evidence))
+    return InferenceRequest(model, JUDGE_INSTRUCTIONS, encode(payload), schema, JUDGE_OUTPUT_LIMIT)
 
 
 def grade_window(case, scope, evidence, truth, cards, calls, fault):
     expected = {}
     controlled_grades = []
     by_id = {entry["id"]: entry for entry in evidence}
+    evidence_ids = judge_evidence_ids(evidence)
     for card in cards:
-        expected[case.id, scope, card.id] = set(by_id) | {"truth"}
+        expected[case.id, scope, card.id] = evidence_ids
         known_replies = all(
             step in by_id and all(marker.casefold() in (by_id[step]["reply"] or "").casefold() for marker in markers)
             for step, markers in card.reply_contains.items()

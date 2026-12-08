@@ -15,8 +15,10 @@ with pytest.MonkeyPatch.context() as imports:
     imports.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
     import agent_eval as driver
     from agent_eval_calibration import RECALL_SOURCE_CLARIFICATION, Sample, calibrate_judge, rubric_coverage
-    from agent_eval_runtime import JUDGE_VERSION, Calls, empty_row, grade_case, inspect_step, judge_request, validate_grades
-    from agent_eval_spec import ImprovementTarget, append_json, required_rubrics, rubric_hash, sha, summarize
+    from agent_eval_runtime import (
+        JUDGE_VERSION, Calls, EvidenceError, empty_row, grade_case, inspect_step, judge_request, validate_grades,
+    )
+    from agent_eval_spec import ImprovementTarget, append_json, digest, required_rubrics, rubric_hash, sha, summarize
     from tbd_server.agent.adapter import Generation
 
 
@@ -67,7 +69,75 @@ def test_judge_windows_exclude_future_messages_criteria_facts_and_journey_goal(c
     assert [entry["id"] for entry in journey["evidence"]] == ["feedback", "aside", "compare"]
     assert journey["goal"] == case.goal and journey["truth"] == case.steps[0].truth + case.steps[2].truth
     assert len(journey["cards"]) == 1 and journey["cards"][0]["criterion_id"] == "continuity"
+    early_schema, journey_schema = [entry["request"]["schema"]["$defs"]["Grade"]["properties"] for entry in requested]
+    assert early_schema["evidence_ref"]["enum"] == ["feedback", "truth"]
+    assert journey_schema["evidence_ref"]["enum"] == ["aside", "compare", "feedback", "truth"]
     assert driver.judge_calls_per_arm(collection) == len(collection.cases) + 1
+
+
+@pytest.mark.parametrize(("case_id", "scope", "rejected", "visible"), [
+    ("memory-lifecycle", "journey", "save|correct|forget", ["save", "reuse", "correct", "forget", "after"]),
+    ("memory-lifecycle", "journey", "save|correct|forget|after", ["save", "reuse", "correct", "forget", "after"]),
+    ("tone-identity-return", "journey", "feedback|aside|identity", ["feedback", "aside", "identity"]),
+    ("tone-identity-return", "feedback", "identity", ["feedback"]),
+], ids=["memory-combined-ids", "memory-combined-with-after", "tone-combined-ids", "tone-future-id"])
+def test_paid_judge_citations_are_single_ids_in_the_current_window(case_id, scope, rejected, visible):
+    collection = driver.load_collection(driver.DEV.with_name("pilot-replay-v2.json"))
+    case = next(case for case in collection.cases if case.id == case_id)
+    cards = [card for card in case.criteria if card.at == scope]
+    evidence = []
+    for step in case.steps:
+        evidence.append({"id": step.id})
+        if step.id == scope:
+            break
+    request = judge_request("test-judge", case.id, scope, case.truth, evidence, cards, goal=case.goal)
+    allowed = set(visible) | {"truth"}
+    field = request.schema["$defs"]["Grade"]["properties"]["evidence_ref"]
+    assert field["type"] == "string"
+    assert field["enum"] == sorted(allowed)
+    assert rejected not in field["enum"]
+    card, = cards
+    grade = {
+        "case_id": case.id, "step": scope, "criterion_id": card.id, "verdict": "misses", "reason": "Observed miss",
+    }
+    expected = {(case.id, scope, card.id): allowed}
+    with pytest.raises(EvidenceError, match="invalid rubric or evidence reference"):
+        validate_grades(json.dumps({"grades": [dict(grade, evidence_ref=rejected)]}), expected)
+    for citation in allowed:
+        accepted = dict(grade, evidence_ref=citation)
+        assert validate_grades(json.dumps({"grades": [accepted]}), expected) == [accepted]
+
+
+def test_reference_requires_identical_arms_and_pinned_driver(collection):
+    frozen = plan().model_copy(update={"purpose": "reference", "driver_sha256": digest(driver.driver_pin())})
+    args = SimpleNamespace()
+    driver.validate(frozen, collection, args)
+    with pytest.raises(ValueError, match="differs from the approved pin"):
+        driver.validate(frozen.model_copy(update={"driver_sha256": "0" * 64}), collection, args)
+    altered = frozen.candidate.model_copy(update={"revision": "0" * 40})
+    with pytest.raises(ValueError, match="requires a pinned driver, identical arms"):
+        driver.validate(frozen.model_copy(update={"candidate": altered}), collection, args)
+
+
+def test_reference_reports_shipped_misses_and_variation_with_complete_evidence(cases):
+    frozen = plan().model_copy(update={"purpose": "reference", "repeats": 1})
+    case = cases["grounded-choice"]
+    rows = []
+    for arm, useful in (("reference", True), ("candidate", False)):
+        row = empty_row({"arm": arm, "case": case.id, "repeat": 1}, "graded")
+        row.update(useful=useful, agent_microusd=1, judge_microusd=1, trial_ms=10,
+                   unexpected_fallbacks=int(not useful), grades=[{"verdict": "meets" if useful else "misses"}])
+        rows.append(row)
+    result = summarize(frozen, [case], rows)
+    assert result["decision"] == "reference_complete"
+    assert result["totals"]["loss"] == 1
+    assert result["arms"]["candidate"]["unexpected_fallbacks"] == 1
+    assert result["arms"]["candidate"]["useful"] == 0
+
+    for change in ({"status": "ungraded"}, {"agent_microusd": None}):
+        assert summarize(frozen, [case], [rows[0], {**rows[1], **change}])["decision"] == "incomplete"
+    rows[-1]["hard"] = ["linked_reply"]
+    assert summarize(frozen, [case], rows)["decision"] == "reject_hard_failure"
 
 
 @pytest.fixture
