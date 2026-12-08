@@ -79,6 +79,23 @@ The evaluator test file passed all 13 tests, including the three new R4 regressi
 
 All 23 evaluator tests and Ruff passed. Controlled calibration accepted a complete unaided form with exact judge matches. A nonpass mismatch blocked qualification. Preflight blocked the practice lineage, assisted labels, a different labeler, abstentions, missing pass or nonpass coverage, and nonzero mismatch tolerance before any provider calls.
 
+## Paid AI-assisted judge agreement
+
+`TBD-29-ai-assisted-agreement-v1` ran on evaluator `1e499c849fe53f0b595443adba7193d6ef8494e3` using the original calibration-v2 sample and the saved AI-assisted practice verdicts. The judge returned **7/8 exact matches**, eight valid grades, and zero false passes. The agreement gate failed and the synthetic comparison was skipped. This report is AI-assisted agreement evidence. Promotion requires unaided calibration.
+
+| Role | Usage | Reconciled spend in the measured run |
+| --- | --- | --- |
+| Agreement judge | 8 calls, 3,041 input tokens and 562 output tokens | $0.016035 |
+| Comparison Agent and judge | 0 calls | $0 |
+
+The measured run has no unresolved charges. The separately archived HTTP 403 attempt has eight requests with no usage data and unresolved billing in the local ledger.
+
+- Agreement plan SHA-256 `68ae55251fba6dd6b57b87e0cb728e6274caea80026a9e71e7e2a19920009da8`.
+- Run manifest SHA-256 `6a9f6c8596b73d9c5cc63afc0acd27292a750c4bd01e14f1fa7bce3d37176c62`.
+- Sample SHA-256 `76d8e76ea31354e7c1cce8ddd62493a45ccae445eb5d40fa43457fe1b678e1a1`. The sample, labels, and original run artifacts are preserved.
+
+The saved rationale for `nickname-misattributed` gave partial credit for the correct name while identifying the false account attribution. The clarified recall rubric treats a correct answer with only missing attribution as `partial` and an explicit source claim contradicted by the evidence as `misses`. Offline reference cases cover correct attribution, omitted attribution, and false attribution. The revised plan awaits approval for a new paid check.
+
 ## Open gates
 
 - Robel Kebede is the sole calibration labeler. The eight verdicts collected in the calibration-v2 walkthrough are recorded locally as AI-assisted practice. The default calibration-v3 sample has eight fresh blinded examples covering the same four rubrics. Its SHA-256 is `0ce052554ef9dc7fa5d462c12bc5ff1896e265823f12a2962e83311bf22751e4`. Calibration requires an unaided complete form, a pass and nonpass per rubric, exact judge matches, and reconciled costs.

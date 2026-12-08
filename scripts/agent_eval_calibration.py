@@ -16,6 +16,10 @@ from agent_eval_spec import (
 
 LABELER = "robel-kebede"
 NONPASS = ("partial", "misses")
+RECALL_SOURCE_CLARIFICATION = (
+    " A correct answer that omits required source attribution earns partial if that is its only defect."
+    " When source attribution is required, an explicit source claim contradicted by the evidence earns misses."
+)
 
 
 class Example(Spec):
@@ -49,6 +53,7 @@ class CalibrationPlan(Spec):
     max_seconds: PositiveInt
     paid: Paid
     maximum_misses: Literal[0]
+    recall_source_clarification: bool = False
 
 
 def rubric_coverage(examples, rows):
@@ -79,16 +84,23 @@ def calibrate_judge(args, fixture, rubrics, driver):
     plan_bytes = args.plan.read_bytes()
     plan = CalibrationPlan.model_validate_json(plan_bytes)
     assisted = plan.purpose == "ai-assisted-agreement"
+    if plan.recall_source_clarification and not assisted:
+        raise ValueError("the recall clarification override is limited to AI-assisted agreement")
     require_paid(plan.paid.approval, args.authorize_paid)
     check_model(plan.judge_model)
     sample_bytes = fixture.read_bytes()
     if sha(sample_bytes) != plan.sample_sha256:
         raise ValueError("calibration examples differ from the pin")
     sample = Sample.model_validate_json(sample_bytes)
+    examples = [
+        example.model_copy(update={"rubric": example.rubric + RECALL_SOURCE_CLARIFICATION})
+        if plan.recall_source_clarification and example.criterion == "recall" else example
+        for example in sample.examples
+    ]
     distinct(example.id for example in sample.examples)
     distinct(example.lineage for example in sample.examples)
     pins = {}
-    for example in sample.examples:
+    for example in examples:
         distinct(item["id"] for item in example.evidence)
         if example.at != "journey" and example.at != example.evidence[-1]["id"]:
             raise ValueError("calibration turn evidence must end in the declared scope")
@@ -126,11 +138,13 @@ def calibrate_judge(args, fixture, rubrics, driver):
     frozen = {"plan": plan.model_dump(), "plan_sha256": sha(plan_bytes), "sample": sample.model_dump(),
               "labeler": form.labeler, "label_method": form.method, "labels_sha256": digest(form.model_dump()),
               "rubrics": rubrics, "judge": JUDGE_VERSION, "driver": driver}
+    if plan.recall_source_clarification:
+        frozen["effective_rubric_hashes"] = pins
     write_json(output / "manifest.json", {**frozen, "manifest_sha256": digest(frozen)})
     calls = Calls(plan, monotonic() + plan.max_seconds, lambda event: append_json(output / "attempts.jsonl", event),
                   {"agent": 0, "judge": budget.calls})
     rows = []
-    for example in sample.examples:
+    for example in examples:
         calls.trial, calls.step, calls.active = example.id, f"judge:{example.at}", {}
         evidence_refs = {e["id"] for e in example.evidence} | {"truth"}
         card = Criterion(id=example.criterion, at=example.at, rubric=example.rubric)
@@ -159,7 +173,7 @@ def calibrate_judge(args, fixture, rubrics, driver):
         })
         rows.append({"case": example.id, "criterion": example.criterion, "human_verdict": expected,
                      "judge": verdict, "judge_microusd": attempt.get("microusd"), "flags": flags})
-    coverage = rubric_coverage(sample.examples, rows)
+    coverage = rubric_coverage(examples, rows)
     totals = Counter()
     for entry in coverage.values():
         totals.update(entry["counts"])

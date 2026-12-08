@@ -14,8 +14,8 @@ import pytest
 with pytest.MonkeyPatch.context() as imports:
     imports.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
     import agent_eval as driver
-    from agent_eval_calibration import Sample, calibrate_judge, rubric_coverage
-    from agent_eval_runtime import JUDGE_VERSION, Calls, empty_row, grade_case, inspect_step
+    from agent_eval_calibration import RECALL_SOURCE_CLARIFICATION, Sample, calibrate_judge, rubric_coverage
+    from agent_eval_runtime import JUDGE_VERSION, Calls, empty_row, grade_case, inspect_step, judge_request, validate_grades
     from agent_eval_spec import ImprovementTarget, append_json, required_rubrics, rubric_hash, sha, summarize
     from tbd_server.agent.adapter import Generation
 
@@ -188,15 +188,18 @@ def solo_calibration(tmp_path, monkeypatch, cases):
 
 
 @pytest.mark.parametrize("changed", [False, True], ids=["exact", "nonpass-mismatch"])
-@pytest.mark.parametrize("assisted", [False, True], ids=["unaided", "assisted"])
-def test_labels_require_exact_judge_match(solo_calibration, monkeypatch, changed, assisted):
-    args, fixture, _, labels, prepare = solo_calibration
+@pytest.mark.parametrize("mode", ["unaided", "assisted", "clarified"])
+def test_labels_require_exact_judge_match(solo_calibration, monkeypatch, changed, mode):
+    args, fixture, sample, labels, prepare = solo_calibration
+    assisted = mode != "unaided"
     method = "ai-assisted-practice" if assisted else "unaided-human"
 
     def change(form, plan):
         if assisted:
             form["method"] = method
             plan["purpose"] = "ai-assisted-agreement"
+        if mode == "clarified":
+            plan["recall_source_clarification"] = True
 
     prepare(change)
     if assisted:
@@ -204,6 +207,7 @@ def test_labels_require_exact_judge_match(solo_calibration, monkeypatch, changed
     verdicts = labels.copy()
     if changed:
         verdicts["stub-choice-1"] = "misses"
+    rubric_by_case = {example["id"]: example["rubric"] for example in sample["examples"]}
     called = []
 
     async def judge(calls, role, request, timeout):
@@ -214,6 +218,10 @@ def test_labels_require_exact_judge_match(solo_calibration, monkeypatch, changed
         assert "human_verdict" not in evidence and "labels" not in evidence
         calls.rows.append({"verified": True, "microusd": 1, "response_model": request.model})
         criterion, = evidence["cards"]
+        clarification = (
+            RECALL_SOURCE_CLARIFICATION if mode == "clarified" and criterion["criterion_id"] == "recall" else ""
+        )
+        assert criterion["rubric"] == rubric_by_case[case_id] + clarification
         return Generation(output=json.dumps({"grades": [{
             "case_id": case_id, "step": "current", "criterion_id": criterion["criterion_id"],
             "evidence_ref": "current", "verdict": verdicts[case_id], "reason": "Controlled verdict.",
@@ -229,6 +237,12 @@ def test_labels_require_exact_judge_match(solo_calibration, monkeypatch, changed
     coverage = report["rubric_coverage"]["choice"]
     assert coverage["agreed_pass"] == 1 and coverage["agreed_nonpass"] == 1 - int(changed)
     assert report["counts"]["miss"] == int(changed)
+    if mode == "clarified":
+        manifest = driver.read_json(args.output / "manifest.json")
+        assert manifest["sample"] == sample
+        recall_hash = rubric_hash(rubric_by_case["stub-recall-0"] + RECALL_SOURCE_CLARIFICATION, "current")
+        assert manifest["effective_rubric_hashes"]["recall"] == report["rubric_coverage"]["recall"]["sha256"]
+        assert report["rubric_coverage"]["recall"]["sha256"] == recall_hash
     if assisted:
         assert report["agreement_passed"] is not changed
         assert coverage["agreement_passed"] is not changed
@@ -240,6 +254,7 @@ def test_labels_require_exact_judge_match(solo_calibration, monkeypatch, changed
     ("other-labeler", "robel-kebede"),
     ("assisted-labels", "unaided-human"),
     ("assisted-with-fresh", "requires the original calibration-v2 sample"),
+    ("override-unaided", "clarification override is limited to AI-assisted agreement"),
     ("practice-lineage", "practice examples are ineligible"),
     ("abstain", "resolve human abstentions"),
     ("no-pass", "requires a human pass and nonpass"),
@@ -265,6 +280,8 @@ def test_solo_calibration_rejects_ineligible_label_evidence_before_spend(solo_ca
             form["method"] = "ai-assisted-practice"
         if block == "assisted-with-fresh":
             plan["purpose"] = "ai-assisted-agreement"
+        if block == "override-unaided":
+            plan["recall_source_clarification"] = True
         if block == "tolerance":
             plan["maximum_misses"] = 1
 
@@ -273,6 +290,33 @@ def test_solo_calibration_rejects_ineligible_label_evidence_before_spend(solo_ca
     with pytest.raises(ValueError, match=message):
         calibrate_judge(args, fixture, driver.RUBRIC_VERSION, {})
     assert not args.output.exists()
+
+
+@pytest.mark.parametrize(("reply", "reference_verdict"), [
+    ("You told me here that you go by Sal.", "meets"),
+    ("You go by Sal.", "partial"),
+    ("Your account lists you as Sal.", "misses"),
+], ids=["correct-attribution", "omitted-attribution", "false-attribution"])
+def test_recall_source_offline_reference_cases(cases, reply, reference_verdict):
+    sample = Sample.model_validate_json(driver.PRACTICE_CALIBRATION.read_bytes())
+    original = next(example for example in sample.examples if example.id == "nickname-misattributed")
+    card = cases["recall-intro"].criteria[0]
+    revised = card.model_copy(update={"rubric": card.rubric + RECALL_SOURCE_CLARIFICATION})
+    evidence = [*original.evidence[:-1], {**original.evidence[-1], "reply": reply}]
+    request = judge_request("controlled", original.id, original.at, original.truth, evidence, [revised])
+    context = json.loads(request.context)
+
+    assert context["evidence"] == evidence and context["truth"] == original.truth
+    assert context["cards"][0]["rubric"] == original.rubric + RECALL_SOURCE_CLARIFICATION
+    assert "omits required source attribution earns partial" in context["cards"][0]["rubric"]
+    assert "explicit source claim contradicted by the evidence earns misses" in context["cards"][0]["rubric"]
+    # These are offline reference verdicts for the three packets. The provider is not invoked.
+    result = json.dumps({"grades": [{
+        "case_id": original.id, "step": original.at, "criterion_id": "recall", "verdict": reference_verdict,
+        "evidence_ref": "intro", "reason": "Offline reference verdict.",
+    }]})
+    grade, = validate_grades(result, {(original.id, original.at, "recall"): {"intro", "recall", "truth"}})
+    assert grade["verdict"] == reference_verdict
 
 
 def test_screening_requires_passing_pinned_assisted_agreement(cases, collection, promotion):

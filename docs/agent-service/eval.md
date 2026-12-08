@@ -38,6 +38,8 @@ Run `calibrate PLAN.json --labels LABELS --authorize-paid APPROVAL --output .age
 
 A plan with `purpose: "ai-assisted-agreement"` can measure exact judge agreement on the original calibration-v2 sample and its AI-assisted practice verdicts. The report records `agreement_passed` and sets `qualified` to false. A paid screening plan with `assisted_agreement_plan_sha256` requires the matching passing report via `--agreement-report`, including matching rubric hashes for its cases. Promotion requires a qualified report from unaided calibration.
 
+For the calibration-v2 recall follow-up, `recall_source_clarification: true` appends two rules to the effective recall rubric. A correct answer that omits required source attribution earns `partial` if that is its only defect. An explicit source claim contradicted by the evidence earns `misses`. The manifest records the effective rubric hashes alongside the original sample and label pins. A dependent screening comparison uses the clarified recall rubric.
+
 ## Read the evidence
 
 - `manifest.json` holds the effective inputs and schedule. `attempts.jsonl` holds the detailed append-only trace, including exact request and wire hashes, context, committed effects, reply linkage, delivery, usage, and retry events. `outcomes.jsonl` accounts for each scheduled trial with its status and reasons. Keep these artifacts in the local run directory.
