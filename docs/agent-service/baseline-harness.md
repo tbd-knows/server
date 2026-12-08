@@ -1,6 +1,6 @@
 # TBD-28 Baseline Harness development
 
-The first two experiments isolate the clarification sentence and mixed identity routing. The controlled runs exercise the real Messaging intake, AgentRunner, Responses adapter payload, committed linked reply, and simulated observation path. They use synthetic fixtures and scripted provider replies. A complete paid reference and candidate selection are pending. [TBD-28](https://linear.app/apt-knows/issue/TBD-28) · [Agent Service design](design.md) · [Eval protocol](https://linear.app/apt-knows/document/agentification-eval-and-hill-climb-protocol-f5210bf6ac18)
+The first two experiments isolate the clarification sentence and mixed identity routing. The controlled runs exercise the real Messaging intake, AgentRunner, Responses adapter payload, committed linked reply, and simulated observation path. They use synthetic fixtures and scripted provider replies. The complete paid shipped reference fixes the release tolerances before candidate tuning. The routing screen awaits paid approval. [TBD-28](https://linear.app/apt-knows/issue/TBD-28) · [Agent Service design](design.md) · [Eval protocol](https://linear.app/apt-knows/document/agentification-eval-and-hill-climb-protocol-f5210bf6ac18)
 
 ## Pins
 
@@ -14,7 +14,7 @@ The first two experiments isolate the clarification sentence and mixed identity 
 | Clarification-only revision | `b94965a34c210f9c03efd5ad1c54cdecbf944577`, policy 18, instructions SHA-256 `06a40575b25bcc73740307f98d596929d142fd4e80c346fc09cb662c350a5b07` |
 | Routing-only revision | `9a3c02cf48a2b15f6d4e514b6f522e7be27bbc32`, shipped instructions and profile |
 | Pilot collection v2 SHA-256, used by the original experiments | `6ce8e19cadc9973e3bc7b9ad98172b5a692a94e189fb849caab8cf0ac7a2a749` |
-| Pilot collection v3 SHA-256, used by the proposed reference | `81cc82ee89f80103c00fdefde1d71da6e13ab20df5670fd69b610e23acd93311` |
+| Pilot collection v3 SHA-256, used by the complete paid reference | `81cc82ee89f80103c00fdefde1d71da6e13ab20df5670fd69b610e23acd93311` |
 
 The shipped instructions render byte for byte from the Markdown guidance on identity, voice, conversation, memory, authority, and commerce. The clarification revision changes one sentence and its policy version. The routing revision restores the shipped sentence and policy version so both routing arms use identical instructions. [Guidance source](../../src/tbd_server/agent/policy.md) · [Synthetic collection](../../tests/fixtures/agent_eval/pilot-replay-v2.json)
 
@@ -46,9 +46,27 @@ The tone-return projection included the aside and excluded the earlier tone feed
 
 ## Reference and release tolerances
 
-The controlled reference sets the deterministic floors for development and promotion. Require complete trial evidence, zero hard failures, zero unexpected fallbacks, and a useful result in every repeat of the protected commerce controls. Preserve exact committed reply linkage, observed-question authority, and the memory and privacy regressions. The observed worst controlled reference trial was 724.36 ms across both arms, excluding simulated observation waits.
+`TBD-28-reference-v3` returned `reference_complete` with one win, eight ties, and 18 graded trials. `grounded-choice` was the only A/A win. Shipped arm A produced a fallback after brief validation rejected a proposal without the required item. Shipped arm B committed the cheaper supplied option and met the choice rubric. Both arms used the exact same revision, profile, and instruction hash. [Reference plan](../../tests/fixtures/agent_eval/plans/tbd-28-reference-v3.json)
 
-Use the complete reconciled paid shipped-only reference to freeze the release floors for useful journeys and protected cases, and ceilings for unexpected fallback, trial latency, and Agent spend per useful journey. Report shipped misses and A/A differences before freezing the numbers and tuning any release candidate.
+| Paid reference metric | Shipped A | Shipped B | Combined |
+| --- | ---: | ---: | ---: |
+| Useful journeys | 1/9 | 2/9 | 3/18 |
+| Unexpected fallbacks | 6 | 5 | 11 |
+| Median / worst trial latency | 1.452 / 4.130 s | 1.030 / 2.784 s | Worst 4.130 s |
+| Agent calls / spend | 9 / $0.007070 | 9 / $0.006900 | 18 / $0.013970 |
+| Judge calls / spend | 10 / $0.024264 | 10 / $0.024112 | 20 / $0.048376 |
+
+The ledger reconciled **$0.062346** with zero unresolved calls. Agent usage was 12,894 input and 954 output tokens. Judge usage was 10,907 input and 1,407 output tokens. Summary SHA-256 `04fd5fc2f5a91b30e411ab60c55643b4325af3b727a8ef27fa98c2047dfe74ba`. Manifest SHA-256 `8f941cfd1e260f699768cb1a13704f01c12d0927b4f46c4600680de91d01b7b0`. Detailed paid traces remain local.
+
+| Frozen release tolerance | Decision |
+| --- | --- |
+| Useful journeys | At least 2/9 useful on the comparable journey mix, rounded up to a whole trial. Require at least one overall paired win and one net win on the frozen targets, with zero paired losses. |
+| Essential and protected cases | Useful on every repeat. Preserve standalone identity, the protected incomplete-shopping and grounded-choice controls, and the essential journey and authority checks in the promotion collection. |
+| Hard failures, fallbacks, and evidence | Zero hard failures and zero unexpected fallbacks. Require every scheduled pair, all applicable grades and trace evidence, reconciled usage, and passing Agent, Join, Messaging, and contact-card regressions. |
+| Trial latency | At most **5.5 s** for any trial, using the evaluator's trial clock before grading and excluding simulated observation waits. The observed maximum was 4.130 s. |
+| Agent spend per useful journey | At most **$0.0060**. The reference pooled $0.013970 across three useful journeys, or about $0.004657 each. Judge spend is reported separately. |
+
+The latency and spend limits add 25% headroom to the measured reference, rounded up in 0.5 s and $0.0005 increments. The usefulness floor uses the better shipped arm. The fallback ceiling retains the zero-fallback requirement from the controlled screen.
 
 After screening, freeze a finalist before the custodian opens the held-out cases. Exclude lineages from both development collections and calibration. Before promotion, require the pinned judge to match Robel Kebede’s fresh, blinded unaided grades exactly, with at least one pass and one nonpass for each required rubric at its pinned hash. Require complete held-out evidence, reconciled usage, the frozen floors, improvement on the intended targets, and passing regressions. Hosted and rollout checks require separate approval. [Promotion checklist](eval.md#freeze-a-comparison)
 
@@ -78,17 +96,28 @@ On `67b203ebf807dff14921aa43de665a7049b3c4dd`, both allowed paths observed all f
 
 The same revision produced nine complete controlled A/A ties over 18 trials, with zero unexpected fallbacks. The focused evaluator suite passed 49 tests, Ruff passed, and the disposable PostgreSQL suite passed 404 tests with two opt-in paid evals skipped. Controlled manifest SHA-256 `710c1cc3a9882a9d445a11f740bc36e7e07064f07572a0e546d04d1b61f0faca`.
 
-## Proposed paid reference rerun
+## Proposed paid mixed identity routing screen
 
-`TBD-28-reference-v3` uses the same nine cases and shipped Agent profile with `gpt-5.4-2026-03-05` for judge `openai-responses-absolute-v3`. Its `driver_sha256` pins the evaluator on both arms. `reference_complete` requires graded results and reconciled usage even when shipped replies miss or A/A votes differ. Release tolerances remain provisional pending a complete paid reference.
+`TBD-28-identity-routing-v2` compares `dcd9bc26a119ca311e56228fb3211f699e5541cd` with the routing-only `9a3c02cf48a2b15f6d4e514b6f522e7be27bbc32`. Both use the shipped Agent profile and exact policy 17 instructions. The plan pins the evaluator driver from the complete paid reference and judge `openai-responses-absolute-v3` on `gpt-5.4-2026-03-05`. [Routing collection](../../tests/fixtures/agent_eval/identity-routing-v2.json)
+
+| Case | Role | Evidence |
+| --- | --- | --- |
+| `identity-plus-price` | Target `identity-price-coverage` | One exact linked reply must identify TBD and choose Cedar at $70 from the supplied prices. The user explicitly asks for a one-off comparison and leaves the brief unchanged. |
+| `tone-identity-return` | Target `tone-on-return` | Check the brief identity answer after feedback and an aside, with no renewed pitch. Inspect the eligible tone evidence at dispatch and grade the feedback acknowledgment separately. |
+| `identity` | Protected control | Truthful standalone identity must settle locally with zero dispatches and a useful reply on both repeats. |
+| `intro-identity` | Routing control | Preserve the existing local introduction path and verify zero dispatches. Grade it independently, including whether the reply acknowledges the introduction. |
+
+The evaluator checks reply linkage and exact observation for the mixed targets, effective request and projected context on dispatch, and committed state. The scenario messages authorize replies only. The brief, preferences, pause state, and both cutoffs must remain unchanged. The screen applies the frozen latency, Agent unit cost, and fallback ceilings. It requires four useful candidate journeys out of eight, at least one overall win, at least one net target win, and zero losses.
+
+The controlled screen returned four target wins and four control ties, with two useful shipped trials and six useful routing trials out of eight per arm. Each mixed candidate turn dispatched the whole message and committed one exact observed reply that covered both parts using the scripted proposal. Both controls stayed local. The state checks passed on every turn. Ruff and the 49 focused evaluator tests passed. Controlled manifest SHA-256 `faa744b7a52bcb74b5ffec2e44cc03d3b294c05b6e316f0b36ad5c038278910b`.
 
 The plan allows up to 600 seconds total. The Agent keeps the shipped 10-second lease, 24-second admission deadline, and two-attempt budget. Each Agent call reserves up to 6,500 input and 1,200 output tokens. Each judge request has 20 seconds and reserves up to 7,000 input and 1,600 output tokens. Spend limits use uncached standard text rates. [Agent model rates](https://developers.openai.com/api/docs/models/gpt-5.4-mini) · [Judge model rates](https://developers.openai.com/api/docs/models/gpt-5.4)
 
 | Approval ID | Schedule | Agent calls / cap | Judge calls / cap | Plan SHA-256 |
 | --- | --- | --- | --- | --- |
-| `TBD-28-reference-v3` | 9 shipped A/A pairs | 24 / $0.2466 | 20 / $0.8300 | `af13f192e2b60ade3db010180ac00c205cb5df60a4df498697709c9cdd6dad08` |
+| `TBD-28-identity-routing-v2` | 8 pairs, two repeats per case | 16 / $0.1644 | 20 / $0.8300 | `f1ad1a34e342dfd8454eb7c01b1648ddcc8153b6628c9b9320a56f1ce59df98e` |
 
-The proposed maximum is **$1.0766**. The revised plan passed offline validation of the schedule, judge windows, and spend reservations. The run requires separate authorization and the approved test-project key in `TBD_EVAL_OPENAI_API_KEY`. Re-pin the candidate comparison selected after the reference results are reported and the release tolerances are frozen. [Reference rerun plan](../../tests/fixtures/agent_eval/plans/tbd-28-reference-v3.json) · [Clarification plan](../../tests/fixtures/agent_eval/plans/tbd-28-clarification-v1.json) · [Routing plan](../../tests/fixtures/agent_eval/plans/tbd-28-identity-routing-v1.json)
+The proposed maximum is **$0.9944**. The revised plan passed offline validation of the schedule, judge windows, and spend reservations. The run requires separate authorization and the approved test-project key in `TBD_EVAL_OPENAI_API_KEY`. [Pinned routing plan](../../tests/fixtures/agent_eval/plans/tbd-28-identity-routing-v2.json)
 
 ## Verification
 
