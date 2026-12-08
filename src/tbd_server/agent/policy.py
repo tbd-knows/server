@@ -28,6 +28,11 @@ DIRECT_CAPABILITIES = re.compile(
     r"(?:what can you (?:do(?: for me)?|help(?: me)? with)|how can you help(?: me)?|how do you work|"
     r"tell me what you can do|what (?:do you do|are your capabilities)|can you help(?: me)? (?:shop|with shopping))", re.I,
 )
+NAME = r"[^\W\d_][\w’'-]*(?: [^\W\d_][\w’'-]*){0,4}"
+INTRODUCTION = (
+    r"(?:my name is|i go by|call me) " + NAME +
+    r"|(?:i am|i[’']m) (?-i:[A-Z][a-z]+(?: [A-Z][a-z]+)*)"
+)
 OWN_PROFILE = r"my (?:tbd )?(?:account|profile)"
 PROFILE_NAME = r"(?:display[ -])?name"
 ON_PROFILE = rf"(?:on|in|for) {OWN_PROFILE}"
@@ -98,7 +103,7 @@ CONTRADICTORY_IDENTITY = re.compile(
     re.I,
 )
 
-POLICY_VERSION = 18
+POLICY_VERSION = 17
 
 INSTRUCTIONS = "\n\n".join(
     re.findall(r"^```text\n(.*?)\n```$", Path(__file__).with_suffix(".md").read_text(encoding="utf-8"), re.M | re.S)
@@ -140,17 +145,29 @@ def request_clauses(text):
 
 
 def direct_reply(text):
-    for request in request_clauses(text):
-        # A direct question can follow a comma-separated introduction.
-        if DIRECT_IDENTITY.fullmatch(re.sub("^" + REQUEST_PREFIX, "", request.rpartition(",")[2].strip(), flags=re.I)):
-            return IDENTITY
+    requests = [request for request in request_clauses(text) if request]
+    # Model selection remains app-owned even alongside an identity question.
+    for request in requests:
+        if re.fullmatch(REQUEST_PREFIX + r"(?:switch|change|use|pick|select)\b.{0,60}\bmodel\b.*", request, re.I):
+            return "TBD selects the model used in this chat. Tell me what you’d like help with."
+
+    for index, request in enumerate(requests):
+        prefix, _, question = request.rpartition(",")
+        if DIRECT_IDENTITY.fullmatch(re.sub("^" + REQUEST_PREFIX, "", question.strip(), flags=re.I)):
+            companions = requests[:index] + requests[index + 1:]
+            if prefix.strip():
+                companions.append(prefix.strip())
+            # Preserve the existing local introduction and recall path. Send other mixed turns through the runner.
+            if not companions or len(companions) == 1 and re.fullmatch(INTRODUCTION, companions[0], re.I):
+                return IDENTITY
+            return None
+
+    for request in requests:
         if (
             DIRECT_CAPABILITIES.fullmatch(request)
             or DIRECT_CAPABILITIES.fullmatch(re.sub("^" + REQUEST_PREFIX, "", request, flags=re.I))
         ):
             return CAPABILITIES
-        if re.fullmatch(REQUEST_PREFIX + r"(?:switch|change|use|pick|select)\b.{0,60}\bmodel\b.*", request, re.I):
-            return "TBD selects the model used in this chat. Tell me what you’d like help with."
     return None
 
 

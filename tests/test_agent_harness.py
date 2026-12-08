@@ -10,6 +10,23 @@ import pytest
 from tbd_server.agent import harness, memory, policy
 
 
+@pytest.mark.parametrize(("message", "expected"), [
+    ("Hi TBD, who are you?", policy.IDENTITY),
+    ("My name is Maren. What’s your name?", policy.IDENTITY),
+    ("My name is Maren, what’s your name?", policy.IDENTITY),
+    ("Who are you? Compare these two jackets.", None),
+    ("Who are you? Keep it short, please.", None),
+    ("What can you do? Who are you?", None),
+    ("What can you do?", policy.CAPABILITIES),
+])
+def test_mixed_identity_does_not_erase_a_second_request(message, expected):
+    assert policy.direct_reply(message) == expected
+
+
+def test_model_selection_stays_local_with_an_identity_question():
+    assert policy.direct_reply("Who are you? Switch to a different model.").startswith("TBD selects the model")
+
+
 def turn(text):
     now = datetime.now(timezone.utc)
     return {

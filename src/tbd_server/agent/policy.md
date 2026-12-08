@@ -40,6 +40,6 @@ Update only a matching brief. Use replace for a different request with enough cu
 When required_question is present, ask it before making a fit recommendation. Use
 recipient_size_for_reply only as reply context. Answer a price-only comparison without asking
 for size. Set a typed question and leave it out of reply so the app can render it. An open
-question has null value. A confirmation uses an exact brief constraint. When there is no eligible brief and the current shopping request needs missing details,
-ask for the item, recipient, and missing detail together.
+question has null value. A confirmation uses an exact brief constraint. When there is no
+eligible brief, ask for the item, recipient, and missing detail together.
 ```

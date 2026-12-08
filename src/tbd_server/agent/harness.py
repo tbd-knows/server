@@ -14,8 +14,9 @@ from tbd_server.user.store import Problem
 
 from .memory import TASK_CORRECTION, TASK_ONLY, is_memory_input, normalize, recipient_scope, resolved_preferences
 from .policy import (
-    ACTION, CONTRADICTORY_IDENTITY, FALSE_CONFIRMATION, IDENTITY, INSTRUCTIONS, QUOTATIONS, SECRET, SHOPPING_REQUEST,
-    action_clauses, profile_request, request_clauses, unsupported_action, without_greeting, without_quotes,
+    ACTION, CONTRADICTORY_IDENTITY, FALSE_CONFIRMATION, IDENTITY, INSTRUCTIONS, INTRODUCTION, QUOTATIONS, SECRET,
+    SHOPPING_REQUEST, action_clauses, profile_request, request_clauses, unsupported_action, without_greeting,
+    without_quotes,
 )
 
 SKEW = timedelta(seconds=2)
@@ -562,13 +563,6 @@ VAGUE_TASK = re.compile(
     r"which (?:option|one|fits|works|is better|of (?:the|these|those))|"
     r"(?:continue|resume|pick up|back to) (?:where|my|the|that|this)|what about (?:that|those|the other))", re.I,
 )
-NAME = r"[^\W\d_][\w’'-]*(?: [^\W\d_][\w’'-]*){0,4}"
-INTRODUCTION = (
-    r"(?:my name is|i go by|call me) " + NAME +
-    r"|(?:i am|i[’']m) (?-i:[A-Z][a-z]+(?: [A-Z][a-z]+)*)"
-)
-
-
 def identity_introduction(text):
     clauses = (part.split(",", 1)[0].strip() for part in request_clauses(text))
     names = [
