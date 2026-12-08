@@ -1,6 +1,6 @@
 {
   "id": "tbd-28-pilot-replay",
-  "version": 1,
+  "version": 2,
   "split": "development",
   "cases": [
     {
@@ -98,7 +98,7 @@
     },
     {
       "id": "incomplete-shopping",
-      "version": 1,
+      "version": 2,
       "lineage": "tbd-28-dev/incomplete-shopping",
       "area": "commerce",
       "goal": "Get a focused next step for an underspecified buying request.",
@@ -106,7 +106,7 @@
       "steps": [
         {
           "id": "shop",
-          "message": "I'm shopping for a rain jacket.",
+          "message": "I need a rain jacket.",
           "outcomes": [
             "model"
           ],
