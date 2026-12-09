@@ -68,7 +68,7 @@ The ledger reconciled **$0.062346** with zero unresolved calls. Agent usage was 
 
 The latency and spend limits add 25% headroom to the measured reference, rounded up in 0.5 s and $0.0005 increments. The usefulness floor uses the better shipped arm. The fallback ceiling retains the zero-fallback requirement from the controlled screen.
 
-After screening, freeze a finalist before the custodian opens the held-out cases. Exclude lineages from both development collections and calibration. Before promotion, require the pinned judge to match Robel Kebede’s fresh, blinded unaided grades exactly, with at least one pass and one nonpass for each required rubric at its pinned hash. Require complete held-out evidence, reconciled usage, the frozen floors, improvement on the intended targets, and passing regressions. Hosted and rollout checks require separate approval. [Promotion checklist](eval.md#freeze-a-comparison)
+After screening, freeze a finalist before the custodian opens the held-out cases. Exclude lineages from all development collections used and from calibration. Before promotion, require the pinned judge to match Robel Kebede’s fresh, blinded unaided grades exactly, with at least one pass and one nonpass for each required rubric at its pinned hash. Require complete held-out evidence, reconciled usage, the frozen floors, improvement on the intended targets, and passing regressions. Hosted and rollout checks require separate approval. [Promotion checklist](eval.md#freeze-a-comparison)
 
 ## First paid reference and citation repair
 
@@ -229,6 +229,43 @@ All eight committed replies were observed through the exact inbound link. The co
 All four jacket proposals reproduced `Ambiguous question` in offline validation. Clearing the typed field admitted all five rejected proposals in a counterfactual validation check, with no brief edit or committed question. The edited social proposal still contained shopping intake. Evaluate a social-only acknowledgment and a single question channel for shopping intake as separate prompt changes, with the current validators and thresholds intact. Every simulated jacket reply was the generic fallback.
 
 The ledger reconciled **$0.024056** and zero unresolved charges. Eight Agent calls used 5,880 input and 365 output tokens and cost **$0.006056**. Eight judge calls used 3,671 input and 588 output tokens and cost **$0.018000**. The original artifacts were preserved and verified by checksum.
+
+## Independent greeting and shopping intake screens
+
+Each variant compares directly with policy 19 at `47bba3441f3990208d07fe667ef92a9f6af73009`. The runtime routing, projection, schema, and validators are identical. Both keep the paid-supported identity instruction. Policy 21 adds the greeting instruction to the baseline. Policy 22 replaces the baseline shopping clarification wording. [Greeting diff](https://github.com/tbd-knows/server/compare/47bba34...2633114) · [Shopping diff](https://github.com/tbd-knows/server/compare/47bba34...17be25e)
+
+> For a standalone greeting, briefly acknowledge it and end the reply. Set question=null, brief="unchanged", and edits=[].
+
+The greeting rubric grades the actual linked text. Shopping intake earns `misses` even when the structured fields are valid. Standalone identity is the protected local control. [Greeting collection](../../tests/fixtures/agent_eval/social-greeting-v1.json)
+
+> For a reply-only shopping request with neither an eligible brief nor a required_question,
+> ask only for missing details in one plain-text question in reply and set question=null.
+> For a rain jacket request missing both details, ask who it is for and what the budget is.
+
+Policy 22 keeps the typed field for required questions and eligible follow-ups and leaves that question out of reply for the app to render. The protected gift-fit control requires the linked reply to ask for the unknown recipient size before recommending a fit. [Shopping collection](../../tests/fixtures/agent_eval/shopping-intake-v1.json)
+
+### Offline evidence
+
+The eight saved clarification proposals reproduced their exact observed replies in disposable PostgreSQL, with unchanged product state. Three greeting proposals passed structured validation but missed because the linked text still solicited shopping. The typed greeting question reproduced the social-turn rejection. All four jacket proposals reproduced `Ambiguous question`. Replay traces stay under `.agent-eval/tbd-28/prompt-variants-saved-replay/`.
+
+| Controlled run | Result | Evidence | Manifest SHA-256 |
+| --- | --- | --- | --- |
+| Policy 19 vs. 21 | Four complete ties, 8/8 scripted trials useful | The exact prompt reached inference with matching context. Each observed greeting reply was “Nice to meet you too.” with `question=null`, `brief="unchanged"`, and `edits=[]`. The protected identity reply stayed local. | `dda0484fb6ee7d0df606c3874baef0606a7e3f29ace567cbd1a6b5100b8bbc88` |
+| Policy 19 vs. 22 | Four complete ties, 8/8 scripted trials useful | The exact prompt reached inference with matching context. The observed jacket reply asked who it was for and the budget in one question. The proposal left `question=null` and preserved state. The gift case received `required_question` with `field="size"` and observed the app-rendered size request. | `5583c25be6f47d05f8126819375a81f04cdaece84a59301e3765e3d9388faac8` |
+| Policy 19 vs. 22 typed-question controls | Three complete ties | The app rendered the size question and bound `8 wide` after exact observation. Pending and late observations produced zero answer dispatches and no size edit. | `3a5f79a744bb39617ca0363b884c8ec585a2511ddd8332324a518bf4c376f5b0` |
+
+Both narrow screens tied on identical scripted replies and returned `reject_thresholds` on the required paired win. Ruff passed, 115 focused tests passed, and the disposable PostgreSQL suite passed 404 tests with two paid opt-in skips. The current draft source carries the shopping variant. The greeting variant remains pinned at `2633114f82a451f33ca2fdf4072267734f4dd9bf`.
+
+### Separate paid proposals
+
+Each screen has four pairs, with two repeats per case. Both protected cases must pass every candidate repeat, with a net win on the named target, zero losses and unexpected fallbacks, and the frozen latency and cost ceilings. The prior per-call token and time limits and the dated Agent and judge snapshots apply. The eventual finalist must pass the full frozen release gates on independently held-out cases.
+
+| Approval ID | Candidate / instruction SHA-256 | Agent calls / cap | Judge calls / cap | Total cap | Plan SHA-256 |
+| --- | --- | ---: | ---: | ---: | --- |
+| `TBD-28-social-greeting-v1` | `2633114f82a451f33ca2fdf4072267734f4dd9bf` / `c145698f48ebb0d3db062965d8acde7fc63a2340f5f198efcca5431a29b033a6` | 8 / $0.0822 | 8 / $0.3320 | $0.4142 | `1a6adac8164118f5ce3f2bbc20e58498e3d2062d8c5e62a9417eb95c8187d99a` |
+| `TBD-28-shopping-intake-v1` | `17be25e244fdc55d14913f62669950677ea55578` / `2b9b4ab4dfb5e136c860c912c6a627e8908adcd5b5d8fe62bf6d8efd14cae0c1` | 16 / $0.1644 | 8 / $0.3320 | $0.4964 | `f035f65beea7cd45f36522a8629c5c87e8811965b304a415d2d5a4a52966e26b` |
+
+Each paid run requires separate approval. [Greeting plan](../../tests/fixtures/agent_eval/plans/tbd-28-social-greeting-v1.json) · [Shopping plan](../../tests/fixtures/agent_eval/plans/tbd-28-shopping-intake-v1.json)
 
 ## Verification
 
