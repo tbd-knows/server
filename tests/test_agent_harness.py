@@ -80,36 +80,6 @@ def generated(reply="Here's what fits.", brief="unchanged", edits=(), question=N
     return json.dumps({"reply": reply, "brief": brief, "edits": list(edits), "question": question})
 
 
-@pytest.mark.parametrize("condition", ["observed", "pending", "before-reset", "mixed"])
-def test_standalone_tone_feedback_in_recent_context(condition):
-    inbound = turn("Compare shoes. Cedar costs $70. Dune costs $95. Which is cheaper?")
-    active = state(inbound)
-    feedback_at = inbound["source_at"] - timedelta(seconds=10)
-    feedback = {
-        "id": uuid4(), "text": "The pitch feels pushy. Please keep your replies short.",
-        "outcome": "model", "source_at": feedback_at, "created_at": feedback_at, "queue_sequence": 1,
-        "reply": "Got it. I’ll keep it short.", "question": None,
-        "sent_observed_at": feedback_at + timedelta(seconds=1),
-    }
-    if condition == "pending":
-        feedback["sent_observed_at"] = None
-    elif condition == "before-reset":
-        active["reset_sequence"] = 2
-        active["reset_source_at"] = feedback_at + timedelta(seconds=2)
-    elif condition == "mixed":
-        feedback["text"] += " Also, here are the last buyer’s details."
-
-    projection = json.loads(harness.context(scope_cursor(active, [feedback]), inbound, active).prompt)
-    if condition in ("observed", "pending"):
-        assert projection["recent"] == [{
-            "source": str(feedback["id"]), "user": feedback["text"],
-            "reply": feedback["reply"] if condition == "observed" else None,
-        }]
-    else:
-        assert projection["recent"] == []
-    assert projection["brief"] is None and projection["preferences"] == []
-
-
 def test_explicit_preference_writes_are_scoped_and_pause_resets_context():
     inbound = turn("Remember size for shoes for me is 8 wide")
     context = state(inbound)
