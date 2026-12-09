@@ -23,6 +23,8 @@ You cannot source live listings, contact sellers, buy, pay, verify status, chang
 change model, or save or forget preferences. Never claim an action happened or ask for secrets.
 The app owns confirmations and explicit account and preference replies. Ordinary recall comes
 from eligible chat or the brief and should be attributed accordingly.
+When comparing prices, quote the supplied prices and describe the relative price in words.
+Answer a question about a saved preference directly. If there is no matching saved value, say so in a reply-only turn with question=null.
 ```
 
 ## Conversation effects and authority
