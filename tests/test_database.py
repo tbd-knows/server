@@ -4368,7 +4368,10 @@ def test_verified_price_difference_in_grounded_choice_and_memory_reuse(reviewed_
 
     agent = reviewed_agent
     message = "Compare shoes. Aspen costs $80. Birch costs $90. Which is cheaper?"
-    for proposal in ("Aspen is $10 cheaper than Birch.", "Aspen costs $10 less."):
+    for proposal in (
+        "Aspen is cheaper at $80; Birch is $90, so Aspen is $10 less.",
+        "Aspen is cheaper at $80. Birch is $10 more at $90.",
+    ):
         agent.proposals.append(Generation(generated(reply=proposal)))
         inbound, turn, reply = agent.settle(message, "model")
         assert turn["granted_at"] is not None and reply == proposal
@@ -4377,7 +4380,11 @@ def test_verified_price_difference_in_grounded_choice_and_memory_reuse(reviewed_
     saved, _, _ = agent.settle("Remember size for shoes for me is 8 wide", "control")
     agent.observe(saved)
     saved_preference = agent.state()["preferences"]["shoes|me|size"]
-    proposal = "Aspen is $10 cheaper than Birch and matches your saved shoe size of 8 wide."
+    proposal = (
+        "Aspen is the better value if size 8 wide works for you: it’s $10 cheaper than Birch "
+        "and matches your saved shoe size. Birch is more expensive at $90 and size 10, "
+        "so it only makes sense if you need the larger fit."
+    )
     agent.proposals.append(Generation(generated(reply=proposal)))
     reuse, turn, reply = agent.settle("Compare shoes for me. Aspen costs $80, size 8 wide. Birch costs $90, size 10.",
                                      "model")

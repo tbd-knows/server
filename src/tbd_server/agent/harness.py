@@ -940,20 +940,28 @@ def without_verified_price_differences(reply, supplied, sources):
     if len(prices) < 2:
         return None
     labels = "|".join(re.escape(name) for name in prices)
+    # Bind a pronoun only to the named subject of an adjacent recommendation or price statement.
+    adjacent_subject = (
+        rf"(?:^|(?<=[.!?;\n]))\s*(?P<antecedent>{labels})\s+"
+        rf"(?:is\s+(?:the\s+)?better\s+(?:value|fit|pick|choice|option)"
+        rf"(?:\s+if\s+size\s+{SIZE_VALUE}\s+works\s+for\s+you)?"
+        rf"|(?:costs?|is)\s+{PRICE_AMOUNT})\s*[:.]\s*it(?:[’']s|\s+is)"
+    )
     comparison = re.compile(
-        rf"(?<![\w-])(?P<option>{labels})\s+(?:is|costs?)\s+"
+        rf"(?<![\w-])(?:(?P<option>{labels})\s+(?:is|costs?)|{adjacent_subject})\s+"
         rf"(?:(?:cheaper at\s+)?(?P<quoted_price>{PRICE_AMOUNT}),\s+which is\s+)?{PRICE_DIFFERENCE.pattern}"
-        rf"(?:\s+than\s+(?:the\s+)?(?P<other>{labels}))?(?=\s*(?:$|[,.!?:;()]|\b(?:and|but|so|while)\b))",
+        rf"(?:\s+than\s+(?:the\s+)?(?P<other>{labels})|\s+at\s+(?P<trailing_price>{PRICE_AMOUNT}))?"
+        rf"(?=\s*(?:$|[,.!?:;()]|\b(?:and|but|so|while)\b))",
         re.I,
     )
     claims = list(comparison.finditer(reply))
     if [claim.span("difference") for claim in claims] != [match.span("difference") for match in differences]:
         return None
     for claim in reversed(claims):
-        option = claim["option"].casefold()
+        option = (claim["option"] or claim["antecedent"]).casefold()
         first = prices.get(option, ())
-        quoted_price = claim["quoted_price"]
-        if len(first) != 1 or (quoted_price is not None and amount(quoted_price) not in first):
+        quoted_prices = (claim["quoted_price"], claim["trailing_price"])
+        if len(first) != 1 or any(amount(price) not in first for price in quoted_prices if price is not None):
             return None
         other = claim["other"]
         if other is None and len(prices) == 2:
