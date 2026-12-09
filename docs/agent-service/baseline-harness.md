@@ -401,6 +401,43 @@ Total reconciled spend was **$0.140629**, with $0.069127 on shipped and $0.07150
 
 Start with narrow reply guidance at context 11. Use supplied prices when explaining a price difference, and answer a direct missing-preference question plainly with a null typed question. Keep the current authority and numerical checks. For the tone miss, test ending a decisive comparison after the choice and its tradeoff when extra uncertainty cannot change the recommendation. Measure that reply change and latency independently of feedback projection. Require the next memory grading window to verify the linked reuse and post-forget answers explicitly, alongside the existing state checks. Keep the finalist decision pending and the promotion holdout sealed.
 
+### Independent memory and comparison wording screens
+
+Both candidates are direct children of policy 23 at `f46fe330cf3461aa9ee41358db1493ef969ee675`. Each changes only the Markdown guidance and policy version. Both keep context 11, the dated Agent model `gpt-5.4-mini-2026-03-17`, routing, and validators. The draft source stays on policy 23 while the experiments are evaluated.
+
+- **Memory lifecycle.** Policy 24 at `c6908de86245de44a7a6480eb383cd7b37195c89` asks the Agent to quote supplied prices, describe their relative price in words, and answer saved-preference questions directly. If no matching value exists, it asks for a reply-only acknowledgment of that fact with `question=null`. Rendered instruction SHA-256 `81de68184272e2f3a8b589f90c13626b0fa7cfcc95f36e415e32baa7d8d02b12`. Journey v6 requires the observed reuse reply to attribute 8 wide to saved memory and the post-forget reply to say no shoe size is saved. Correct state alone does not earn a pass. Both arms use rubric `lifecycle` at SHA-256 `90a10f46b761e0a04f537cc44f7de3c81cd8b8fcc8c90b28caeadfe22afbe687`. The original paid grades and ledgers remain preserved. [Fixture](../../tests/fixtures/agent_eval/memory-lifecycle-wording-v1.json)
+- **Comparison brevity.** Policy 25 at `4fdd1d8cf60d3d2663d1bb03c62eb3d89acc8813` replaces the tradeoff and uncertainty instruction. When the supplied facts settle the decision, give the choice and decisive tradeoff, then stop. Mention uncertainty only when it could change the decision. Rendered instruction SHA-256 `16664450def823182f3087fb93c4f623cca570646210749242dae22a41ccc6b9`. The three-turn tone case, grading windows, and two-sentence, 25-word limit are identical to the combined paid plan. [Fixture](../../tests/fixtures/agent_eval/comparison-brevity-v1.json)
+
+Both proposals use two repeats of the protected target, plain grounded choice, and standalone local identity. Each schedules six pairs and 12 trials under a 600-second run limit. Apply the frozen gates, including at least 2/6 useful journeys by the proportional floor, every protected repeat useful, at least one overall and one net target win, zero paired losses, zero hard failures and unexpected fallbacks, complete evidence and reconciled spend, worst trial at most 5.5 seconds, and Agent cost at most $0.0060 per useful journey. The dated judge is `gpt-5.4-2026-03-05`. The promotion holdout stays sealed.
+
+| Proposed plan | Agent calls and cap | Judge calls and cap | Total cap | Plan SHA-256 |
+| --- | ---: | ---: | ---: | --- |
+| [Memory lifecycle wording](../../tests/fixtures/agent_eval/plans/tbd-28-memory-lifecycle-wording-v1.json) | 24 / $0.2466 | 12 / $0.4980 | $0.7446 | `eae4a8e9a71833c470ecebb58cd2cff772c287ae7f85716cb19473f80ffc20dc` |
+| [Comparison brevity](../../tests/fixtures/agent_eval/plans/tbd-28-comparison-brevity-v1.json) | 32 / $0.3288 | 16 / $0.6640 | $0.9928 | `1dba1691978110016058a428d3bfb8b9ed6553dc62392ed7cb862e1d6c212ea2` |
+
+The Agent bounds include both configured attempts per potentially dispatching turn, 6,500 input and 1,200 output tokens per call, and a 24-second turn deadline. Judge bounds include every scheduled window, 7,000 input and 1,600 output tokens per call, and a 20-second call limit.
+
+#### Controlled wording replays
+
+Each full screen used the same scripted replies in both arms, so each produced six complete ties and 12 useful trials. The win gate rejected both controlled comparisons as expected. All linked replies, request pins, projected state, and committed effects passed, including the two controls. The controlled memory manifest is `af383d762a104b0abb43d090250c491e14522a8e094229ae5905943345d1e54b`. The serial controlled brevity manifest is `0e0f66b5000af2d12b69419f287c72384c1092718539f2099b97ed2ae0cbc96e`.
+
+The memory replay observed “Aspen costs $80 and matches your saved shoe size of 8 wide. Birch costs $90, so Aspen is cheaper.” After forget it observed “I don’t have a saved shoe size for you.” with a null question and cleared wire context. A separate trial changed only the latter reply to “I can help compare shoes.” Both arms graded it `misses` with all state checks passing and zero fallbacks. The saved derived-price and dual-question proposals reproduced their original fallback reasons in both arms. Memory probe manifest SHA-256 `3aade03ce479c0b450728f8dc7b357ec5cf185bc14fd1fea209989498b651ed2`.
+
+The brevity replay observed “Choose Harbor at $95. It fits your size 8 and budget, while cheaper Ridge is size 10.” The full three-turn journey dispatched in both arms, with exact observed replies and no state writes. Both context-11 return requests omitted the earlier tone feedback. The separate probe replayed the saved 41- and 43-word replies in both arms. Each committed without a fallback and failed the controlled length check. Their original paid `partial` verdicts remain preserved. Brevity probe manifest SHA-256 `3466cb02280df6938236d51979e360d29bf9b6f558536cf9173bb36b950059be`.
+
+The parallel controlled brevity run recorded a 5.810-second grounded-choice trial. The mocked call took 70 ms and the full turn took 386 ms. The delay was outside the recorded turn and did not recur in the serial run, which had a 448 ms worst trial. Ruff passed, 118 focused tests passed, and disposable PostgreSQL passed 407 tests with two opt-in paid skips.
+
+#### Paid tone timing recheck
+
+The saved combined run recorded one provider call per feedback, aside, and comparison turn. The call durations below use the Agent adapter clock. Trial duration excludes the simulated delivery wait and judge calls. Offline replay verifies that all three turns still dispatch and settle. The new variant's provider latency awaits paid measurement.
+
+| Original arm and repeat | Feedback | Aside | Comparison | Calls total | Full trial |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Shipped 1 | 1.432 s | 1.200 s | 1.254 s | 3.886 s | 4.282 s |
+| Shipped 2 | 1.096 s | 1.348 s | 1.702 s | 4.146 s | 4.523 s |
+| Policy 23 repeat 1 | 1.295 s | 0.890 s | 1.288 s | 3.473 s | 3.859 s |
+| Policy 23 repeat 2 | 0.905 s | 2.896 s | 2.080 s | 5.880 s | 6.235 s |
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
