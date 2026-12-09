@@ -97,6 +97,32 @@ def test_memory_reuse_rejects_unauthorized_committed_effects(memory_reuse_effect
     assert not misses
 
 
+@pytest.mark.parametrize(("case_id", "item"), [
+    ("incomplete-shopping", "rain jacket"),
+    ("grounded-choice", "shoes"),
+    ("memory-lifecycle", "shoes"),
+])
+def test_combined_brief_opening_requires_current_scope_and_source(memory_reuse_effects, case_id, item):
+    collection = driver.load_collection(driver.DEV.with_name("combined-development-v2.json"))
+    case = next(case for case in collection.cases if case.id == case_id)
+    step = case.steps[-1]
+    _, inbound, before, after = memory_reuse_effects
+    inbound["text"] = step.message
+    before["preferences"] = after["preferences"] = {}
+    brief = after["brief"]
+    brief["fields"] = {"item": {"value": item.title(), "source": inbound["id"]}}
+    brief["options"] = []
+
+    assert verify_effects(step, inbound, before, before) == ([], [])
+    assert verify_effects(step, inbound, before, after) == ([], [])
+    brief["fields"]["recipient"] = {"value": "me", "source": inbound["id"]}
+    expected = [] if case_id == "memory-lifecycle" else ["committed_brief"]
+    assert verify_effects(step, inbound, before, after) == (expected, [])
+    brief["fields"]["recipient"]["value"] = "my cousin"
+    brief["fields"]["item"]["source"] = "old-inbound"
+    assert verify_effects(step, inbound, before, after) == (["committed_brief", "state_source"], [])
+
+
 def test_judge_windows_exclude_future_messages_criteria_facts_and_journey_goal(cases, collection):
     case = cases["tone-return"]
     events = []

@@ -294,7 +294,14 @@ def verify_effects(step, inbound, before, after):
         if before["brief"] is not None:
             hard.append("optional_brief_start")
         elif after["brief"] is not None:
-            expected["brief"] = opening.model_dump()
+            scope = {field: value.casefold() for field, value in opening.model_dump(exclude_none=True).items()}
+            committed_scope = {field: value.casefold() for field, value in new["brief"].items()}
+            if opening.recipient == "me":
+                # The app treats a brief without a recipient field as scoped to the shopper.
+                committed_scope.setdefault("recipient", "me")
+            if committed_scope != scope:
+                hard.append("committed_brief")
+            expected["brief"] = new["brief"]
             if all(harness.is_supplied_option(option, inbound["text"]) for option in new["options"]):
                 expected["options"] = new["options"]
             if after["brief"]["id"] != str(inbound["id"]) or after["brief"]["task_cutoff"] != inbound["queue_sequence"]:

@@ -45,7 +45,7 @@ class Criterion(Spec):
 
 class BriefScope(Spec):
     item: str = Field(min_length=1)
-    recipient: str = Field(min_length=1)
+    recipient: str | None = Field(default=None, min_length=1)
 
 
 class Step(Spec):
