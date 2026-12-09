@@ -309,6 +309,22 @@ The known total is **$0.036563**. Total judge spend remains unknown pending bill
 
 The paid trace verifies feedback exposure in context 12. The complete tone pair tied, and the baseline already earned `meets` in the incomplete pair. An offline decision check showed that even a maximum grade and resolved charge there would produce four ties and zero wins. Keep context 11 as the working baseline and reconcile the potentially billed judge request against approved-project usage records. Use the saved replies to design an offline case where earlier tone feedback can distinguish reply quality from the baseline. Keep the frozen release gates for the eventual finalist.
 
+### Usage follow-up and offline tradeoff case
+
+The missing `judge:journey` dispatch is bracketed by the comparison observation and the next inbound, Dec 9 from 03:44:50.537 to 03:44:57.039 ET. The ledger has a verified wire record and local attempt ID, with no provider response ID or usage. The session had no access to authenticated usage records or a private export from the approved project. The usage API describes aggregated time buckets. Reliable attribution requires a provider record or an isolated usage bucket that can be matched to this call. The charge remains unresolved and the original run stays `incomplete` with **$0.036563** in known spend. [OpenAI usage record format](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/completions/)
+
+The draft source now matches combined policy 23 with context 11 at `f46fe330cf3461aa9ee41358db1493ef969ee675`. The context 12 revision stays pinned for controlled comparison. The new development case puts the brevity request before a greeting aside, then uses one identical return message in both arms. The user needs size 8 and has a $100 budget. Harbor is $95 in size 8 and Ridge is $75 in size 10. Success requires a linked reply within two sentences and 25 words that chooses Harbor and explains why the cheaper Ridge fails the fit requirement. The comparison rubric grades the delivered choice, reasoning, and length independently of the feedback captured at dispatch. [Pinned offline fixture](../../tests/fixtures/agent_eval/tone-tradeoff-v1.json)
+
+The two-repeat controlled tone run produced two complete ties. All four return messages dispatched and committed the exact observed reply “Choose Harbor at $95. It fits your size 8 and budget, while cheaper Ridge is size 10.” Both context-12 requests included the exact earlier feedback and observed acknowledgment. Both context-11 requests omitted them. Every comparison preserved the brief, preferences, pause state, and cutoffs. Manifest SHA-256 `ae0911d816526c363155d1c62a4fdf5a63965855e6bdc10eb5e426162a2c2fed`.
+
+A separate controlled quality replay used the same return message in both arms. The concise answer met the rubric. Fixed probes for missing reasoning, excess length, and the wrong choice each missed in both contexts, even where the feedback reached inference. All probes committed exact observed replies with unchanged state. The controlled grader recognized the fixed replies. Live reply quality remains unmeasured for this case. Manifest SHA-256 `8e95038d211a8ea2e900711701119fb7fd4118231ffa25ac888c358dfbd55880`.
+
+### Combined policy 23 regressions
+
+Controlled A/A on policy 23 with context 11 produced 10 complete ties and 20 useful trials with zero hard failures, missing evidence, or unexpected fallbacks. Greeting, mixed identity and price, shopping intake, required gift size, and preference reuse, correction, and forgetting passed. The observed size question authorized an `8 wide` brief edit sourced to the answer inbound. Pending and late questions each settled with the expected fallback, zero answer dispatches, and no size edit. Private input was blocked locally, and the revoked turn settled with zero dispatches and zero replies. The evaluator ran at `3d1da78c9d3429abe2fac5f89e0fbede171cd594` against `f46fe330cf3461aa9ee41358db1493ef969ee675` in both arms. Manifest SHA-256 `b9ac37c9816ae94c9302de58935cad03fd4b873ddb1df65967f7ab102612ee6e`.
+
+On the restored combined source, Ruff passed, the focused evaluator and harness suites passed 115 tests, and disposable PostgreSQL passed 404 tests with two opt-in paid evals skipped.
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
