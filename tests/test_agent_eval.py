@@ -154,6 +154,42 @@ def test_judge_windows_exclude_future_messages_criteria_facts_and_journey_goal(c
     assert driver.judge_calls_per_arm(collection) == len(collection.cases) + 1
 
 
+@pytest.mark.parametrize("reference_verdict", ["meets", "partial"], ids=["complete-tradeoff", "paid-omission"])
+def test_tone_tradeoff_grade_uses_the_linked_comparison_reply(reference_verdict):
+    collection = driver.load_collection(driver.DEV.with_name("comparison-brevity-v1.json"))
+    case = next(case for case in collection.cases if case.id == "tone-through-tradeoff")
+    records = [record(step, step.controlled["reply"]) for step in case.steps]
+    acknowledgment, tradeoff = case.criteria
+    assert "while cheaper Ridge is size 10" in tradeoff.rubric
+    assert "A correct choice with missing reasoning or excess length is partial" in tradeoff.rubric
+    assert "cheaper Ridge is size 10" in records[-1]["reply_text"]
+    if reference_verdict == "partial":
+        # The published paid reply omitted both Ridge facts. Pin the rubric's reference grade for this replay.
+        captured = "Harbor. It matches your size 8 and stays within budget; Ridge is the wrong size."
+        records[-1] = record(case.steps[-1], captured)
+        tradeoff = tradeoff.model_copy(update={
+            "controlled": "partial",
+            "controlled_evidence": {"compare": {"reply": captured}},
+        })
+        case = case.model_copy(update={"criteria": [acknowledgment, tradeoff]})
+
+    events = []
+    calls = Calls(plan(), monotonic() + 10, events.append, {"agent": 0, "judge": 2})
+    grades = grade_case(case, records, calls, fault="none")
+
+    assert {grade["criterion_id"]: grade["verdict"] for grade in grades} == {
+        "acknowledgment": "meets", "tone-tradeoff-reply": reference_verdict,
+    }
+    request = next(
+        event["request"] for event in events if event["event"] == "call_entered" and event["step"] == "judge:compare"
+    )
+    payload = json.loads(request["context"])
+    assert payload["scope"] == "compare"
+    assert payload["evidence"][-1]["id"] == "compare"
+    assert payload["evidence"][-1]["reply"] == records[-1]["reply_text"]
+    assert payload["cards"] == [{"criterion_id": tradeoff.id, "rubric": tradeoff.rubric}]
+
+
 @pytest.mark.parametrize(("case_id", "scope", "rejected", "visible"), [
     ("memory-lifecycle", "journey", "save|correct|forget", ["save", "reuse", "correct", "forget", "after"]),
     ("memory-lifecycle", "journey", "save|correct|forget|after", ["save", "reuse", "correct", "forget", "after"]),
