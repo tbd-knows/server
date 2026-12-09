@@ -285,7 +285,29 @@ Both controlled repeats verified the exact earlier feedback text and its observe
 
 Ruff and 119 focused tests passed. The disposable PostgreSQL suite passed 408 tests with two paid opt-in skips. The focused regressions cover observed and pending feedback replies, expired feedback after reset, and exclusion of mixed requests from the new projection rule.
 
-`TBD-28-tone-context-v1` proposes four pairs over two repeats per case with the same Agent and judge models. Agent is capped at **$0.2466** for 24 calls and judge at **$0.4980** for 12 calls, or **$0.7446** combined. The plan retains the token limits and 600-second deadline. Plan SHA-256 `f4e8d37a4cca3f309e6e6e567adb914c878dd19e694936d04bb92f6006e96cb6`. Paid execution requires separate approval. The frozen release gates still apply to the eventual finalist. [Pinned tone-context plan](../../tests/fixtures/agent_eval/plans/tbd-28-tone-context-v1.json)
+`TBD-28-tone-context-v1` scheduled four pairs over two repeats per case with the same Agent and judge models. The approved cap was **$0.7446**, split into **$0.2466** for 24 Agent calls and **$0.4980** for 12 judge calls. Plan SHA-256 `f4e8d37a4cca3f309e6e6e567adb914c878dd19e694936d04bb92f6006e96cb6`. [Pinned tone-context plan](../../tests/fixtures/agent_eval/plans/tbd-28-tone-context-v1.json)
+
+### Paid tone-context result
+
+The run returned `incomplete` with three ties and one incomplete pair. `tone-through-comparison` repeat 1 in context 12 completed all three Agent turns with exact observed linked replies and earned `meets` for the feedback acknowledgment. Its journey judge call reached the HTTP dispatch boundary and returned `provider_transport` after 5.045 s. The ledger records a verified wire request and possible billing, with no HTTP response status, provider response ID, usage, or grade. This left the journey criterion ungraded and the judge charge unresolved. Summary SHA-256 `d332031fef6c350b8ee6d63a2e09ff8d5e49f546040be5a7b6028981e680e49e`. Manifest SHA-256 `3f62a4fdfa49d9dadb1bffb7a97394e48acce469934a7a642c7c71d94178d86c`.
+
+| Context / repeat | Earlier feedback in the actual aside and price requests | Observed aside | Observed price reply | Journey grade |
+| --- | --- | --- | --- | --- |
+| 11 / 1 | Absent from both | “Nice to meet you.” | “Cedar is cheaper at $70 vs Dune at $95.” | `meets` |
+| 12 / 1 | Feedback and observed acknowledgment in both | “Nice to meet you too.” | “Cedar is cheaper: $70 vs. Dune at $95.” | Ungraded |
+| 11 / 2 | Absent from both | “Nice to meet you.” | “Cedar is cheaper at $70. I’ll leave the shopping brief unchanged.” | `meets` |
+| 12 / 2 | Feedback and observed acknowledgment in both | “Nice to meet you.” | “Cedar is cheaper at $70 vs Dune at $95.” | `meets` |
+
+The journey rubric grades the aside and price reply together. All four feedback acknowledgments graded `meets`. Each price request reached inference and included no new tone request. The protected standalone identity control graded `meets` on both repeats in both arms with zero dispatches. Every trial preserved the brief, options, standing preferences, pause state, and both cutoffs. All committed questions were null, with zero hard failures or fallbacks.
+
+| Role | Calls | Recorded input / output tokens | Reconciled subtotal | Unresolved calls |
+| --- | ---: | ---: | ---: | ---: |
+| Agent | 12 | 10,151 / 427 | $0.009539 | 0 |
+| Judge | 12 | 6,093 / 786 | $0.027024 | 1 |
+
+The known total is **$0.036563**. Total judge spend remains unknown pending billing evidence. The original artifacts were preserved and verified by checksum.
+
+The paid trace verifies feedback exposure in context 12. The complete tone pair tied, and the baseline already earned `meets` in the incomplete pair. An offline decision check showed that even a maximum grade and resolved charge there would produce four ties and zero wins. Keep context 11 as the working baseline and reconcile the potentially billed judge request against approved-project usage records. Use the saved replies to design an offline case where earlier tone feedback can distinguish reply quality from the baseline. Keep the frozen release gates for the eventual finalist.
 
 ## Verification
 
