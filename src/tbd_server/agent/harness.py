@@ -86,7 +86,7 @@ CONSTRAINTS = {
     "brand": r"(?:my brand(?: is|:)|i (?:need|want|prefer) (?:the )?brand) (.+)",
     "material": r"(?:my material(?: is|:)|i (?:need|want|prefer)) (cotton|linen|wool|leather|silk|polyester|nylon|denim|suede)",
 }
-CONTEXT_VERSION = 11
+CONTEXT_VERSION = 12
 SCHEMA_VERSION = 1
 
 
@@ -577,6 +577,11 @@ SOCIAL = re.compile(
     r"nice to meet you|good to meet you|what(?: is|'s|’s) my name|do you remember my name|"
     + INTRODUCTION + r")", re.I,
 )
+REPLY_LENGTH_FEEDBACK = re.compile(
+    r"(?:(?:the pitch feels pushy|your replies (?:feel|have felt) pushy)[.!]\s+)?"
+    r"(?:(?:please|(?:can|could|would) you)\s+)?keep your (?:replies|answers) (?:short|brief|concise)[.!?]?",
+    re.I,
+)
 
 
 def social_text(text):
@@ -630,7 +635,8 @@ def resolve_scope(turn, state, active, previous):
 def task_history_matches(parent, projected, scope):
     text = parent["text"]
     constraints, conflicts = request_constraints(text)
-    if not conflicts and not constraints and social_text(text) and not unclear_recipient(text, {}):
+    if (not conflicts and not constraints and not unclear_recipient(text, {})
+            and (social_text(text) or REPLY_LENGTH_FEEDBACK.fullmatch(text.strip()))):
         return True
     if projected is None or parent["queue_sequence"] < scope.active.task_cutoff:
         return False
