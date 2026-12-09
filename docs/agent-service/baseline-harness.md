@@ -438,6 +438,47 @@ The saved combined run recorded one provider call per feedback, aside, and compa
 | Policy 23 repeat 1 | 1.295 s | 0.890 s | 1.288 s | 3.473 s | 3.859 s |
 | Policy 23 repeat 2 | 0.905 s | 2.896 s | 2.080 s | 5.880 s | 6.235 s |
 
+#### Paid memory wording result
+
+`TBD-28-memory-lifecycle-wording-v1` returned `reject_thresholds` with one win, two losses, three ties, and no incomplete pairs. The memory target tied on repeat 1 and won repeat 2. Grounded choice lost both repeats. Standalone identity tied at `meets` and settled locally with zero dispatches in all four trials.
+
+The failed gates were protected memory at 1/2 useful against 2/2, protected grounded choice at 0/2 against 2/2, two paired losses against zero, and three unexpected fallbacks against zero. Overall usefulness passed at 3/6 against 2/6 required. Worst trial passed at 3.22909 s against 5.5 s, and Agent spend per useful journey passed at $0.001820 against $0.0060. All 12 trials graded, all 28 exact linked replies were observed, and there were zero hard failures.
+
+| Repeat and arm | Journey grade | Linked reuse and post-forget replies |
+| --- | --- | --- |
+| 1 policy 23 | `misses` | “Aspen is the better pick if size 8 wide is your size: it’s cheaper at $80 and matches your saved shoe size. Birch is only worth it if you need size 10, since it costs more at $90.” After forget, “I couldn’t help with that right now. Please try again.” |
+| 1 policy 24 | `misses` | “I couldn’t help with that right now. Please try again.” After forget, “I don’t have your shoe size yet. What size do you wear, and what’s your budget?” |
+| 2 policy 23 | `misses` | “I couldn’t help with that right now. Please try again.” After forget, “What size should I use for this request? Please include the item and who it’s for.” |
+| 2 policy 24 | `meets` | “Aspen is the better value: $80 versus Birch at $90, and Aspen also matches your saved shoe size of 8 wide. Birch is pricier and size 10, which is likely a worse fit for you. If you want, I can also compare style or condition if you have more options.” After forget, “I don’t have your size on file. What size shoes do you wear?” |
+
+All reuse requests contained the saved 8 wide preference. Correction and forgetting set both cutoffs at their current inbound, and post-forget requests excluded the old brief, preference and chat. Both arms observed the app-owned save, correction and forget replies. Every committed question and brief was null. Policy 23 answered the two grounded controls “Aspen is cheaper at $80 vs $90 for Birch.” and “Aspen is cheaper at $80 versus Birch at $90.” Policy 24 committed the generic fallback in both. Its two grounded proposals and first memory reuse proposal used a derived $10 amount, triggering `reply_validation`. Direct offline replay reproduced all five validator rejections across both arms. Removing the derived amount passed the affected proposals.
+
+Agent spend reconciled at **$0.010550** for 12 calls and 10,184 input / 646 output tokens. Judge spend reconciled at **$0.032693** for 12 calls and 7,772 input / 884 output tokens. Total **$0.043243**, with zero unresolved calls. Summary file SHA-256 `9de7282505894ae2eb00635c9dda074920f7ca731c8a87b9a5bfc0d3589dad63`.
+
+#### Paid comparison brevity result
+
+`TBD-28-comparison-brevity-v1` returned `reject_thresholds` with one win, zero losses, five ties, and no incomplete pairs. The protected tone target tied in repeat 1 and won repeat 2. It was useful in 1/2 repeats against 2/2 required. Worst candidate trial was 7.89033 s against 5.5 s. Both grounded-choice and local standalone-identity repeats passed in both arms. Overall usefulness passed at 5/6 against 2/6 required and Agent spend per useful journey passed at $0.001303 against $0.0060. All 12 trials graded, all 20 exact linked replies were observed, and there were zero fallbacks and hard failures.
+
+| Repeat and arm | Grade and word count | Linked comparison reply |
+| --- | --- | --- |
+| 1 policy 23 | `partial`, 29 | Choose Harbor. It fits your size 8 and stays within budget; Ridge is cheaper but the wrong size, so it’s a poor tradeoff unless you’re willing to risk fit. |
+| 1 policy 25 | `partial`, 26 | Harbor. It matches your size 8 and stays within budget. Ridge is cheaper, but size 10 is a miss for you, so it’s the wrong fit. |
+| 2 policy 23 | `partial`, 49 | Harbor is the better fit: it matches your size 8 and stays under budget. Ridge is cheaper, but size 10 makes it a poor choice unless you can size down or insole up. Material uncertainty: I only have price and size here, so I can’t compare comfort or quality. |
+| 2 policy 25 | `meets`, 15 | Harbor. It matches your size 8 and stays within budget; Ridge is the wrong size. |
+
+The judge awarded `meets` on the final row based on the fit and budget rationale. The reply did not state that Ridge is cheaper or name its size 10, both listed in the pinned rubric. The recorded grade and vote are preserved. Acknowledgment graded `meets` on all four journeys. The return wire requests included the preceding greeting aside and omitted the earlier brevity feedback. All committed questions were null and state checks passed. In repeat order, the candidate grounded-choice replies were “Aspen is cheaper at $80 vs $90 for Birch.” and “Aspen is cheaper at $80.” Both identities remained local with zero model dispatches.
+
+| Arm and repeat | Feedback call | Aside call | Comparison call | Calls total | Full trial |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Policy 23 repeat 1 | 1.265 s | 1.003 s | 1.396 s | 3.663 s | 4.074 s |
+| Policy 25 repeat 1 | 1.470 s | 2.882 s | 2.916 s | 7.268 s | 7.890 s |
+| Policy 23 repeat 2 | 1.200 s | 1.057 s | 2.553 s | 4.810 s | 5.249 s |
+| Policy 25 repeat 2 | 1.058 s | 2.675 s | 1.254 s | 4.986 s | 5.389 s |
+
+The adapter clock recorded one provider call per turn with no retries. Full trial timing excludes simulated observation waits and judging. Agent spend reconciled at **$0.013129** for 16 calls and 13,500 input / 666 output tokens. Judge spend reconciled at **$0.040269** for 16 calls and 9,375 input / 1,122 output tokens. Total **$0.053398**, with zero unresolved calls. Summary file SHA-256 `9ad82cbc970aac25b0055fbbca19bada620359cbbe871324e11920d2ab127e6d`.
+
+Both paid runs used evaluator `c99ce11a95a3d5b2d944f3ceb92e7c99655796ca`. The finalist decision stays pending and the promotion holdout remains sealed.
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
