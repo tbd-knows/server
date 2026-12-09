@@ -14,9 +14,9 @@ from tbd_server.user.store import Problem
 
 from .memory import TASK_CORRECTION, TASK_ONLY, is_memory_input, normalize, recipient_scope, resolved_preferences
 from .policy import (
-    ACTION, CONTRADICTORY_IDENTITY, FALSE_CONFIRMATION, IDENTITY, INSTRUCTIONS, INTRODUCTION, QUOTATIONS, SECRET,
-    SHOPPING_REQUEST, action_clauses, profile_request, request_clauses, unsupported_action, without_greeting,
-    without_quotes,
+    ACTION, CONTRADICTORY_IDENTITY, FALSE_CONFIRMATION, IDENTITY, INSTRUCTIONS, INTRODUCTION, MEETING_ACKNOWLEDGMENT,
+    QUOTATIONS, SECRET, SHOPPING_REQUEST, action_clauses, profile_request, request_clauses, standalone_meeting_greeting,
+    unsupported_action, without_greeting, without_quotes,
 )
 
 SKEW = timedelta(seconds=2)
@@ -522,9 +522,16 @@ def app_identity(parent):
     return parent["outcome"] == "control" and parent["reply"] == IDENTITY
 
 
+def conversational_reply(parent):
+    return parent["outcome"] == "model" or app_identity(parent) or (
+        parent["outcome"] == "control" and parent["reply"] == MEETING_ACKNOWLEDGMENT
+        and standalone_meeting_greeting(parent["text"])
+    )
+
+
 def eligible_parent(parent, turn, state):
     return (
-        (parent["outcome"] in ("model", "fallback") or app_identity(parent))
+        (parent["outcome"] == "fallback" or conversational_reply(parent))
         and after_reset(parent, state)
         and state["enrolled_at"] <= parent["source_at"] <= turn["source_at"]
         and parent["source_at"] <= parent["created_at"] + SKEW
@@ -704,7 +711,7 @@ def context(cur, turn, state):
                 continue
             reply = parent["reply"]
             visible_reply = (
-                (parent["outcome"] == "model" or app_identity(parent)) and reply and visible(parent, turn)
+                conversational_reply(parent) and reply and visible(parent, turn)
                 and not SECRET.search(reply) and not FALSE_CONFIRMATION.search(reply) and not CONTRADICTORY_IDENTITY.search(reply)
             )
             recent.append({"source": str(parent["id"]), "user": prior_text, "reply": reply if visible_reply else None})
