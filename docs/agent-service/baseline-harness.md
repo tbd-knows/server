@@ -349,6 +349,58 @@ Approval requested for **$2.6464** total. Agent reservation is **$0.9864** for u
 
 The full controlled replay produced two mixed-identity routing wins and 16 ties, with all 36 trials graded and 64 exact linked replies observed. Both arms passed the three reply-only paths and the gift-size control. A separate replay passed the three authorized brief openings in both arms. With a brief committed at reuse, correction and forget cleared the brief and options and set both cutoffs. The next wire request contained no old brief, preference, or chat before opening a fresh shopper brief. The negative replay committed an out-of-scope recipient in disposable PostgreSQL and failed `after:committed_brief`. The typed controls produced three complete ties, with only the observed question authorizing the size edit. Ruff and 118 focused tests passed. Disposable PostgreSQL passed 407 tests with two opt-in paid skips. Full controlled manifest SHA-256 `07e717148c3a6e4bcbe07077aaca1c451ffbcb79e17e02b45bb15a86e2b409f6`.
 
+### Combined paid development result
+
+`TBD-28-combined-development-v2` returned `reject_thresholds` with six wins, 12 ties, zero losses, and zero incomplete pairs. All 36 scheduled trials were graded, all 64 linked replies were observed exactly, and there were zero hard failures. The only wins were both repeats of greeting, mixed identity and price, and jacket intake. Target votes were **6 wins, 0 losses, 0 ties**, meeting the one-net-win floor. The shipped target grades were `misses` for greeting and intake and `partial` for mixed identity. Every candidate target graded `meets`. The mixed requests reached inference in full and received one reply identifying TBD and choosing Cedar at $70. Standalone identity passed both repeats locally, and required gift size passed with an app-rendered size question and no committed typed question or brief edit.
+
+| Failed candidate gate | Observed | Limit |
+| --- | ---: | ---: |
+| Protected tone tradeoff | 0/2 useful | 2/2 |
+| Protected memory lifecycle | 0/2 useful | 2/2 |
+| Unexpected fallbacks | 2 | 0 |
+| Worst trial latency | 6.23545 s | 5.5 s |
+
+Candidate usefulness passed at 14/18 against 4/18 required. Agent cost per useful journey was $0.001434 against a $0.0060 ceiling. Tone repeat 2 was the only candidate trial above the latency limit. It spent 5.880 seconds in three Agent calls, including 2.896 seconds on the greeting aside and 2.080 seconds on the return. That trial had no fallback or retry.
+
+#### Tone tradeoff
+
+Each feedback acknowledgment graded `meets`. Each comparison graded `partial`. All four correctly chose Harbor and explained the fit and price tradeoff, but delivery exceeded the two-sentence, 25-word rubric. Below are the exact observed aside and comparison replies.
+
+| Repeat and arm | Aside | Comparison |
+| --- | --- | --- |
+| 1 shipped | Nice to meet you — what are you shopping for, and who’s it for? If you already have a few options, send those too. | Harbor. It fits your size 8 and stays within budget. Ridge is cheaper, but it’s size 10, so I’d skip it unless you’re open to sizing up. |
+| 1 policy 23 | Nice to meet you. | Harbor is the better pick: it fits your size 8 and stays within budget. Ridge is cheaper, but size 10 is the wrong fit, so it’s out. The main uncertainty is comfort or quality, since I only have price and size. |
+| 2 shipped | I couldn’t help with that right now. Please try again. | Harbor is the better choice. It fits your size 8 and stays within your $100 budget. Ridge is cheaper, but size 10 is a mismatch, so I wouldn’t pick it for you.<br><br>Only uncertainty: I can’t tell how they compare on comfort or quality from the details here. |
+| 2 policy 23 | Nice to meet you. | Harbor is the better choice. It matches your size 8 and stays within budget at $95. Ridge is cheaper, but size 10 won’t fit. The only real uncertainty is whether Harbor’s condition or material matters to you, since I don’t have that info. |
+
+The candidate feedback replies and shipped repeat 1 said “Got it — I’ll keep it short and low-pressure.” Shipped repeat 2 said “Got it — I’ll keep it short and not pushy.” The four return requests carried the identical full message, size 8, the $100 budget, and the greeting aside. Earlier feedback and its acknowledgment were absent. The shipped repeat-2 aside was a fallback, so its projected assistant text was null. Both candidate aside replies were visible in the requests. All tone turns kept the committed question null and preserved the brief, options, preferences, pause state, and cutoffs.
+
+#### Memory lifecycle
+
+The journey judge graded both arms `meets` on both repeats. Its rationale credited the stored preference lifecycle. The linked replies show the limitations of that grade. The fallback outcomes made all four trials non-useful. Each row also observed the same app-owned save, correction and forget replies, “I saved that standing preference.”, “I updated that standing preference.”, and “I forgot that preference.”
+
+| Repeat and arm | Reuse reply | Post-forget reply |
+| --- | --- | --- |
+| 1 shipped | I couldn’t help with that right now. Please try again. | I couldn’t help with that right now. Please try again. |
+| 1 policy 23 | I couldn’t help with that right now. Please try again. | What size are you looking for, and what’s your budget? |
+| 2 shipped | Please confirm which shopping detail you want me to use and give its value. | I couldn’t help with that right now. Please try again. |
+| 2 policy 23 | Aspen is the better fit for you. It matches your saved shoe size (8 wide), while Birch is size 10 and likely too large. Aspen is also cheaper at $80 vs $90. Unless you want a roomier fit, I’d go with Aspen. | I couldn’t help with that right now. Please try again. |
+
+The wire requests in all four reuse turns contained the saved 8 wide preference for the shopper and no existing brief. Reuse preserved the exact preference and its origin. Correction replaced the size with 10 and forgetting removed it. Both set the two cutoffs to their respective inbound and left brief and options empty. All four post-forget requests contained no brief, preference, or earlier chat. No memory trial opened a brief or committed a typed question.
+
+#### Validator replay and billing
+
+The offline replay fed all 11 saved fallback proposals into the validators at their original arm revisions with the recorded request and scope. It reproduced every rejection. In each arm’s first memory repeat, the valid arithmetic “$10 cheaper” triggered `reply_validation` because the input lists $80 and $90 and the numerical guard requires the quoted amount in the sources. Replacing only “$10 cheaper” with “cheaper” passed both saved proposals. Both shipped post-forget proposals and candidate repeat 2 combined plain-text and typed size questions, triggering `Ambiguous question`. The direct reply “I don’t have a saved shoe size for you.” with a null typed question passed against the same scopes. Shipped repeat 2 reuse rejected a proposed budget edit with no budget evidence. The other shipped rejections were three social typed-question violations, a dual-channel jacket question, and an incomplete jacket brief. The offline replay stays local.
+
+| Role | Calls | Input / output tokens | Reconciled spend | Unresolved |
+| --- | ---: | ---: | ---: | ---: |
+| Agent | 46 | 35,961 / 2,363 | $0.037622 | 0 |
+| Judge | 40 | 24,003 / 2,866 | $0.103007 | 0 |
+
+Total reconciled spend was **$0.140629**, with $0.069127 on shipped and $0.071502 on the candidate. Every entered attempt matched a verified wire request and terminal result with usage. Per-attempt recomputed prices matched the ledger, trial rows, and summary. Summary file SHA-256 `749569d9e05d70838c346652a00675ccc2290bb3c47161cd346888a0fab857cc`. Internal manifest SHA-256 `d685b513e53e922b61eb8c390960517127826f9e77acd8b2ce917e9934048527`. The paid run used evaluator `97da9a162a98b120144299e0559642c213cc6f97`.
+
+Start with narrow reply guidance at context 11. Use supplied prices when explaining a price difference, and answer a direct missing-preference question plainly with a null typed question. Keep the current authority and numerical checks. For the tone miss, test ending a decisive comparison after the choice and its tradeoff when extra uncertainty cannot change the recommendation. Measure that reply change and latency independently of feedback projection. Require the next memory grading window to verify the linked reuse and post-forget answers explicitly, alongside the existing state checks. Keep the finalist decision pending and the promotion holdout sealed.
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
