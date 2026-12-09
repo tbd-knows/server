@@ -196,7 +196,39 @@ The controlled run at `7ead92e716571da5ef27ea4147fcc7ba85403c3d` verified both i
 
 Ruff passed. The focused harness and evaluator suites passed 115 tests. The disposable PostgreSQL suite passed 404 tests with two paid opt-in skips.
 
-The plan `TBD-28-clarification-v2` schedules four pairs over two repeats per case. It requires four useful candidate trials, at least one paired target win, zero losses and fallbacks, and keeps the frozen latency and Agent cost ceilings. The proposed cap is **$0.4964** combined, with **$0.1644** for up to 16 Agent calls and **$0.3320** for up to eight judge calls. It retains the dated judge, prior per-call token ceilings, and 600-second limit. Plan SHA-256 `426ec189604488df15f7096ebcd2fbe683ad6ee8acab14c683c64c0ead582d70`. [Pinned screening plan](../../tests/fixtures/agent_eval/plans/tbd-28-clarification-v2.json) · [Cases](../../tests/fixtures/agent_eval/clarification-v2.json)
+The paid plan `TBD-28-clarification-v2` scheduled four pairs over two repeats per case. The approved cap was **$0.4964** combined, with **$0.1644** for up to 16 Agent calls and **$0.3320** for up to eight judge calls. Plan SHA-256 `426ec189604488df15f7096ebcd2fbe683ad6ee8acab14c683c64c0ead582d70`. [Pinned screening plan](../../tests/fixtures/agent_eval/plans/tbd-28-clarification-v2.json) · [Cases](../../tests/fixtures/agent_eval/clarification-v2.json)
+
+### Paid clarification result
+
+`reject_thresholds` with four ties and zero incomplete pairs. Every trial graded `misses`. Both instruction hashes reached inference with matching projected context. Neither policy passed a protected repeat. The scoped sentence remains unselected and the tone-context experiment stays pending. Summary SHA-256 `915b1362928a9879432cf27aa419ca8ba70618d7c24da28a1237c4882e77e3ab`. Manifest SHA-256 `14b507868c8506658641b289d250aa5daf2f360bad9db88de47fd10843f843a2`.
+
+| Failed or unmet gate | Candidate result | Limit |
+| --- | ---: | ---: |
+| Useful trials | 0/4 | 4/4 |
+| Protected greeting | 0/2 useful | 2/2 useful |
+| Protected incomplete shopping | 0/2 useful | 2/2 useful |
+| Unexpected fallbacks | 3 | 0 |
+| Overall paired wins | 0 | At least 1 |
+| Net social target wins | 0 | At least 1 |
+
+The summary applies the overall thresholds before the target net-win rule. Worst candidate trial latency passed at 1.589 s against 5.5 s. There were zero losses, zero hard failures, and eight complete graded trials. Agent cost per useful journey is undefined because there were no useful trials.
+
+All eight committed replies were observed through the exact inbound link. The committed question was null on every turn. The brief, options, standing preferences, pause state, and both cutoffs stayed unchanged. The linked fallback reply was “I couldn’t help with that right now. Please try again.”
+
+| Case | Policy / repeat | Linked reply | Proposed typed question | Fallback diagnosis |
+| --- | --- | --- | --- | --- |
+| Greeting | 19 / 1 | “Nice to meet you — I’m TBD. What are you shopping for?” | `null` | None |
+| Greeting | 19 / 2 | “Nice to meet you — I’m TBD. What are you looking to buy?” | `null` | None |
+| Greeting | 20 / 1 | “Nice to meet you too — I’m TBD. What are you shopping for?” | `null` | None |
+| Greeting | 20 / 2 | Generic fallback | `recipient=null` | `brief_validation`. The social-turn guard rejected the typed question. |
+| Rain jacket | 19 / 1 | Generic fallback | `budget=null` | `brief_validation`. The proposal asked for budget and recipient in the reply and also set a typed question. |
+| Rain jacket | 19 / 2 | Generic fallback | `budget=null` | `brief_validation`. The proposal asked for budget and recipient in the reply and also set a typed question. |
+| Rain jacket | 20 / 1 | Generic fallback | `recipient=null` | `brief_validation`. The proposal asked for recipient and size in the reply and also set a typed question. |
+| Rain jacket | 20 / 2 | Generic fallback | `recipient=null` | `brief_validation`. The proposal asked for the jacket’s purpose and which tradeoff mattered among budget, size, fit, condition, brand, and material, and also set a typed question. |
+
+All four jacket proposals reproduced `Ambiguous question` in offline validation. Clearing the typed field admitted all five rejected proposals in a counterfactual validation check, with no brief edit or committed question. The edited social proposal still contained shopping intake. Evaluate a social-only acknowledgment and a single question channel for shopping intake as separate prompt changes, with the current validators and thresholds intact. Every simulated jacket reply was the generic fallback.
+
+The ledger reconciled **$0.024056** and zero unresolved charges. Eight Agent calls used 5,880 input and 365 output tokens and cost **$0.006056**. Eight judge calls used 3,671 input and 588 output tokens and cost **$0.018000**. The original artifacts were preserved and verified by checksum.
 
 ## Verification
 
