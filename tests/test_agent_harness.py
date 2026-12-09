@@ -568,3 +568,34 @@ def test_size_after_listed_price_is_bound_to_its_option():
         harness.validate(generated(reply="Aspen comes in size 10."), inbound, None, None, prompt=prompt)
     reply, _, _ = harness.validate(generated(reply="Aspen comes in size 8."), inbound, None, None, prompt=prompt)
     assert reply == "Aspen comes in size 8."
+
+
+@pytest.mark.parametrize(("listings", "reply", "accepted"), [
+    ("Aspen costs $80. Birch costs $90.", "Aspen is $10 cheaper than Birch.", True),
+    ("Aspen costs $80. Birch costs $90.", "Aspen costs $10 less.", True),
+    ("Aspen costs $80. Birch costs $90.", "Birch is $10 more expensive than Aspen.", True),
+    ("Aspen costs $80.95. Birch costs $90.97.", "Aspen is $10.02 cheaper than Birch.", True),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is cheaper at $80, which is $10 less than Birch.", True),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is cheaper at $90, which is $10 less than Birch.", False),
+    ("Aspen costs $80. Birch costs $90.", "Aspen costs $9 less than Birch.", False),
+    ("Aspen costs $80. Birch costs $90.", "Birch is $10 cheaper than Aspen.", False),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is $10 cheaper than Cedar.", False),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is $10 cheaper than Aspen.", False),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is $10 cheaper. Aspen costs $10.", False),
+    ("Aspen costs $80. Birch costs $90. Cedar costs $100.", "Aspen is $10 cheaper.", False),
+    ("Aspen costs $80. Birch costs $90. Birch costs $95.", "Aspen is $10 cheaper than Birch.", False),
+    ("Aspen costs $80. My budget is $90.", "Aspen is $10 cheaper.", False),
+    ("Aspen costs $80. Budget is $90.", "Aspen is $10 cheaper.", False),
+    ("Aspen costs $80. Birch costs $90. My budget is $15.", "Aspen is $15 cheaper than Birch.", False),
+    ("Aspen costs $80 CAD. Birch costs $90 USD.", "Aspen is $10 cheaper than Birch.", False),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is $1,,0 cheaper than Birch.", False),
+])
+def test_reply_price_differences_require_two_grounded_listing_prices(listings, reply, accepted):
+    inbound = turn(f"Compare shoes. {listings}")
+    active = state(inbound)
+    prompt = harness.context(scope_cursor(active), inbound, active).prompt
+    if accepted:
+        assert harness.validate(generated(reply=reply), inbound, None, None, prompt=prompt) == (reply, None, None)
+    else:
+        with pytest.raises(ValueError, match="listing claim conflicts"):
+            harness.validate(generated(reply=reply), inbound, None, None, prompt=prompt)

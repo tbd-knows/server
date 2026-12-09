@@ -4362,6 +4362,52 @@ def test_reviewed_r5_named_listing_claims(reviewed_agent, body, correct, swapped
         assert agent.state()["brief"] is None
 
 
+def test_verified_price_difference_in_grounded_choice_and_memory_reuse(reviewed_agent):
+    from tbd_server.agent.adapter import Generation
+    from test_agent_harness import generated
+
+    agent = reviewed_agent
+    message = "Compare shoes. Aspen costs $80. Birch costs $90. Which is cheaper?"
+    for proposal in ("Aspen is $10 cheaper than Birch.", "Aspen costs $10 less."):
+        agent.proposals.append(Generation(generated(reply=proposal)))
+        inbound, turn, reply = agent.settle(message, "model")
+        assert turn["granted_at"] is not None and reply == proposal
+        assert agent.observe(inbound)["text"] == proposal
+
+    saved, _, _ = agent.settle("Remember size for shoes for me is 8 wide", "control")
+    agent.observe(saved)
+    saved_preference = agent.state()["preferences"]["shoes|me|size"]
+    proposal = "Aspen is $10 cheaper than Birch and matches your saved shoe size of 8 wide."
+    agent.proposals.append(Generation(generated(reply=proposal)))
+    reuse, turn, reply = agent.settle("Compare shoes for me. Aspen costs $80, size 8 wide. Birch costs $90, size 10.",
+                                     "model")
+    assert reply == proposal and turn["question"] is None
+    assert agent.observe(reuse)["text"] == proposal
+    assert agent.state()["preferences"]["shoes|me|size"] == saved_preference
+    assert [pref["value"] for pref in agent.calls[-1]["preferences"]] == ["8 wide"]
+
+    corrected, _, reply = agent.settle("Correct size for shoes for me to 10", "control")
+    assert reply == "I updated that standing preference."
+    agent.observe(corrected)
+    assert agent.state()["preferences"]["shoes|me|size"]["value"] == "10"
+    assert agent.state()["reset_sequence"] == corrected["queue_sequence"]
+    assert agent.state()["reset_source_at"] == corrected["source_at"]
+
+    forgotten, _, reply = agent.settle("Forget size for shoes for me", "control")
+    assert reply == "I forgot that preference."
+    agent.observe(forgotten)
+    state = agent.state()
+    assert state["preferences"] == {} and state["brief"] is None
+    assert state["reset_sequence"] == forgotten["queue_sequence"] and state["reset_source_at"] == forgotten["source_at"]
+    proposal = "I don’t have a saved shoe size for you."
+    agent.proposals.append(Generation(generated(reply=proposal)))
+    after, turn, reply = agent.settle("Compare shoes for me. What size do you have for me?", "model")
+    assert reply == proposal and turn["question"] is None
+    assert agent.observe(after)["text"] == proposal
+    assert agent.calls[-1]["preferences"] == [] and agent.calls[-1]["recent"] == []
+    assert agent.calls[-1]["brief"] is None
+
+
 def test_reviewed_r6_polite_local_requests_and_false_live_claim(reviewed_agent):
     from tbd_server.agent import harness, policy
     from tbd_server.agent.adapter import Generation

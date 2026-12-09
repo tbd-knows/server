@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from decimal import Decimal, localcontext
 import json
 import re
 from typing import Literal
@@ -762,6 +763,13 @@ PRICE_PREFIX = (
     rf"\s+is (?:{CONDITION_VALUE}|size {SIZE_VALUE}) (?:and costs?|for|at)\s+)"
 )
 PRICE_CLAIM = PRICE_PREFIX + PRICE
+PRICE_DIFFERENCE = re.compile(
+    rf"(?P<difference>{PRICE_AMOUNT})\s+(?P<relation>cheaper|(?:less|more)(?: expensive)?)\b", re.I,
+)
+PLAIN_DOLLAR_AMOUNT = re.compile(r"\$\s?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{2})?")
+QUALIFIED_DOLLAR_PRICE = re.compile(
+    rf"\b[A-Z]{{1,3}}{PRICE_AMOUNT}|{PRICE_AMOUNT}\s*(?:(?i:in\s+)|\(\s*)?[A-Z]{{3}}\b",
+)
 SIZE_VERB = r"(?:is(?: available in)?|comes? in|available in|in|at)"
 SIZE_CLAIM = (
     rf"(?i:(?:{PRICE_PREFIX}{PRICE_AMOUNT}(?:\s*,\s*|\s+and {SIZE_VERB}\s+)|"
@@ -900,8 +908,7 @@ def facts_supported(claims, evidence):
     return all(values <= evidence.get(field, set()) for field, values in claims.items())
 
 
-def listing_claims_match(reply, sources):
-    supplied = listing_facts(sources)
+def listing_claims_match(reply, supplied):
     for name, claims in listing_facts([reply]).items():
         option = name if name in supplied else RECOMMENDATION_LEAD.sub("", name)
         if not facts_supported(claims, supplied.get(option, {})):
@@ -918,13 +925,65 @@ def listing_claims_match(reply, sources):
     return True
 
 
+def without_verified_price_differences(reply, supplied, sources):
+    differences = list(PRICE_DIFFERENCE.finditer(reply))
+    if not differences:
+        return reply
+    # The listing parser does not track currency. Derive amounts only for plain dollar listings.
+    for text in (reply, *sources):
+        if QUALIFIED_DOLLAR_PRICE.search(text) or any(
+            not PLAIN_DOLLAR_AMOUNT.fullmatch(value.removesuffix(",")) for value in re.findall(PRICE, text)
+        ):
+            return None
+    prices = {name: fields["price"] for name, fields in supplied.items()
+              if "price" in fields and name.split()[-1] != "budget"}
+    if len(prices) < 2:
+        return None
+    labels = "|".join(re.escape(name) for name in prices)
+    comparison = re.compile(
+        rf"(?<![\w-])(?P<option>{labels})\s+(?:is|costs?)\s+"
+        rf"(?:(?:cheaper at\s+)?(?P<quoted_price>{PRICE_AMOUNT}),\s+which is\s+)?{PRICE_DIFFERENCE.pattern}"
+        rf"(?:\s+than\s+(?:the\s+)?(?P<other>{labels}))?(?=\s*(?:$|[,.!?:;()]|\b(?:and|but|so|while)\b))",
+        re.I,
+    )
+    claims = list(comparison.finditer(reply))
+    if [claim.span("difference") for claim in claims] != [match.span("difference") for match in differences]:
+        return None
+    for claim in reversed(claims):
+        option = claim["option"].casefold()
+        first = prices.get(option, ())
+        quoted_price = claim["quoted_price"]
+        if len(first) != 1 or (quoted_price is not None and amount(quoted_price) not in first):
+            return None
+        other = claim["other"]
+        if other is None and len(prices) == 2:
+            other = next(name for name in prices if name != option)
+        second = prices.get(other.casefold(), ()) if other else ()
+        if len(second) != 1:
+            return None
+        left, right = next(iter(first)), next(iter(second))
+        if not claim["relation"].lower().startswith("more"):
+            left, right = right, left
+        with localcontext() as arithmetic:
+            arithmetic.prec = max(len(left), len(right)) + 2
+            difference = Decimal(left) - Decimal(right)
+        if not 0 < difference == Decimal(amount(claim["difference"])):
+            return None
+        # Exempt only this occurrence from the literal listing and numeric checks.
+        start, end = claim.span("difference")
+        reply = reply[:start] + " " * (end - start) + reply[end:]
+    return reply
+
+
 def grounded_numbers(reply, prompt):
     """Reject invented prices and sizes against authorized User evidence."""
     context = json.loads(prompt)
     sources = [context["current"], *(parent["user"] for parent in context["recent"])]
     if brief := context["brief"]:
         sources.extend(entry["value"] for entry in brief["options"])
-    if not listing_claims_match(reply, sources):
+    supplied = listing_facts(sources)
+    reply = without_verified_price_differences(reply, supplied, sources)
+    if reply is None or not listing_claims_match(reply, supplied):
         return False
     for key, pattern, format_value in (("budget", PRICE, amount), ("size", SIZE_MENTION, size_token)):
         values = {
