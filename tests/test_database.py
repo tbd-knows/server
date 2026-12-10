@@ -4483,6 +4483,38 @@ def test_reviewed_r7_short_size_requires_eligible_observed_question(reviewed_age
             assert after[field] == before[field]
 
 
+@pytest.mark.parametrize("observed", [True, False], ids=["observed", "pending"])
+def test_standalone_greeting_is_local_and_observed_reply_is_projected(reviewed_agent, observed):
+    from time import sleep
+
+    from tbd_server.agent import harness, policy
+    from tbd_server.agent.adapter import Generation
+    from test_agent_harness import generated
+
+    agent = reviewed_agent
+    before = agent.state()
+    greeting, turn, reply = agent.settle("Nice to meet you.", "control")
+    assert turn["granted_at"] is None and turn["question"] is None and agent.calls == []
+    assert reply == policy.MEETING_ACKNOWLEDGMENT
+    if observed:
+        sent = agent.observe(greeting)
+        assert sent["text"] == reply
+        sleep(harness.SKEW.total_seconds())
+
+    message = "Nice to meet you. Compare shoes. Aspen costs $80. Birch costs $90."
+    recommendation = "Aspen is cheaper at $80. Birch costs $90."
+    agent.proposals.append(Generation(generated(reply=recommendation)))
+    _, turn, delivered = agent.settle(message, "model")
+    assert turn["granted_at"] is not None and delivered == recommendation
+    request, = agent.calls
+    assert request["current"] == message and request["recent"] == [
+        {"source": str(greeting["id"]), "user": greeting["text"], "reply": reply if observed else None},
+    ]
+    after = agent.state()
+    for field in ("brief", "preferences", "paused", "reset_sequence", "reset_source_at"):
+        assert after[field] == before[field]
+
+
 def test_reviewed_r8_local_identity_preserves_introduction_until_forget(reviewed_agent):
     import json
     from time import sleep

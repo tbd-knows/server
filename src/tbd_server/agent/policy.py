@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 
 IDENTITY = "I’m TBD, your shopping assistant. Tell me what you’re looking for or share options you’re considering."
+MEETING_ACKNOWLEDGMENT = "Nice to meet you too."
 CAPABILITIES = (
     "I can help you work out what to buy and compare options you share. "
     "I can’t find live listings, contact sellers, buy, pay, or check order status."
@@ -144,7 +145,13 @@ def request_clauses(text):
     )
 
 
+def standalone_meeting_greeting(text):
+    return re.fullmatch(r"(?:nice|good) to meet you[.!]?", without_greeting(text), re.I) is not None
+
+
 def direct_reply(text):
+    if standalone_meeting_greeting(text):
+        return MEETING_ACKNOWLEDGMENT
     requests = [request for request in request_clauses(text) if request]
     # Model selection remains app-owned even alongside an identity question.
     for request in requests:
