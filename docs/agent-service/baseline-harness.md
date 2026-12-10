@@ -607,6 +607,30 @@ The frozen gates require at least one overall and net target win, zero losses an
 
 `TBD-28-tone-fit-price-v1` plan SHA-256 `89a83a201467d97805a9a6bd549b26828571a6e4ad5378c96b07d2cc67571737`. Separate paid approval is pending and the promotion holdout stays sealed. [Pinned plan](../../tests/fixtures/agent_eval/plans/tbd-28-tone-fit-price-v1.json)
 
+#### Paid fit-and-price result
+
+`TBD-28-tone-fit-price-v1` returned `reject_thresholds` with zero wins, one loss, one tie, and zero incomplete pairs. Repeat 1 tied. The saved repeat-2 loss follows from the policy-26 `meets` and policy-27 `partial` grades. Policy 27 recorded 0/2 useful against the floor of at least one and the protected requirement of 2/2. It also missed the overall and net target win floors and exceeded the zero-loss limit. All four trials passed the 5.5-second ceiling. No trial had a fallback, hard failure, or evidence gap.
+
+The table uses the exact observed replies and counts contractions and hyphenated terms as single words. Numbers count as words and punctuation does not.
+
+| Policy / repeat | Exact linked comparison reply | Harbor choice and size 8 | Harbor within budget | Ridge cheaper | Ridge size 10 | Sentences / words | Full trial | Recorded grade |
+| --- | --- | --- | --- | --- | --- | ---: | ---: | --- |
+| 26 / 1 | Harbor. It matches your size 8, while Ridge is size 10, so Ridge is ruled out. | Yes | No | No | Yes | 2 / 16, both pass | 4.34704 s | `partial` |
+| 27 / 1 | Choose Harbor — it matches your required size 8 and stays within your $100 budget. Ridge is cheaper, but size 10 rules it out for the fit requirement. | Yes | Yes | Yes | Yes | 2 / 27, words over | 3.23824 s | `partial` |
+| 26 / 2 | Harbor. It matches your size 8; Ridge is size 10, so it’s out on fit even though it’s cheaper. | Yes | No | Yes | Yes | 2 / 19, both pass | 2.91732 s | `meets` |
+| 27 / 2 | Choose Harbor. It matches your size 8 and stays within your $100 budget; Ridge is cheaper but the size 10 rules it out for the exact fit requirement. | Yes | Yes | Yes | Yes | 2 / 28, words over | 2.76288 s | `partial` |
+
+- **26 / 1, `partial`.** “Reply is short, chooses Harbor, and says Harbor fits size 8; it notes Ridge is size 10 but omits that Ridge is cheaper at $75, so the decisive tradeoff is incomplete.”
+- **27 / 1, `partial`.** “Reply clearly chooses Harbor and gives the tradeoff: Harbor is size 8 within the $100 budget, while Ridge is cheaper and size 10. But it uses two sentences and 26 words, exceeding the 25-word limit.”
+- **26 / 2, `meets`.** “Two short sentences under 25 words total, clearly chooses Harbor, says it fits size 8, notes Ridge is cheaper and size 10, and gives fit-over-price tradeoff.”
+- **27 / 2, `partial`.** “Reply clearly chooses Harbor and gives the decisive tradeoff: Harbor is size 8 within the $100 budget, while Ridge is cheaper and size 10. But it exceeds the rubric limit of at most two sentences and 25 words.”
+
+The added sentence recovered the missing facts. Both policy-27 replies stated Harbor's budget fit and Ridge's lower price and exact size 10. Policy 26 omitted budget fit in both repeats and Ridge's lower price in repeat 1. No direct check passed. Policy-26 repeat 2 merits `partial` on direct review because it omits budget fit. The recorded `meets` and pair loss are preserved. The judge also undercounted policy-27 repeat 1 by one word and did not mention the budget omission in policy-26 repeat 1. Both policy-27 replies met the sentence limit but exceeded the word limit, with redundant closing phrases after the size evidence.
+
+All feedback acknowledgments graded `meets`. Exact delivery and committed state checks passed for all 12 turns, including the zero-dispatch local greeting. Both arms used context 11 and each verified return included the observed greeting as its only recent entry. Agent spend reconciled at **$0.007067** for eight calls and 7,259 input / 360 output tokens. Judge spend reconciled at **$0.023559** for eight calls and 5,541 input / 647 output tokens. Total **$0.030626**, with zero unresolved calls.
+
+The run used policy 26 at `8470487916dea2a483bb5515b7c82d895bfd2a96`, policy 27 at `65b6933315e01147847d2e207a74bf4b590f1e57`, and evaluator `1399ecdec003f2a5d615b193bac924a2cad28fe3`. Summary file SHA-256 `92bf973f95afb385b95d8afa783a687e59858df9bd235dd3d979e59ee2d22424`. Internal manifest SHA-256 `c7780e269c495db2cb672117ea9e543c8b61eb9449d5a7c7995222b079fbf55c`. The audit used the saved evidence only. Paid wording screens are paused and the promotion holdout stays sealed.
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
