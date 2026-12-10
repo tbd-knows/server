@@ -580,6 +580,33 @@ Agent spend reconciled at **$0.006901** for eight calls and 7,000 input / 366 ou
 
 Test one addition to the scoped wording offline. “When fit and price decide the choice, state why the recommendation fits and is within budget, and why the cheaper option fails the exact fit requirement.” Both policy-26 replies already pass the length limits. Keep the exact linked-reply checks and frozen gates for any later screen. The finalist decision stays pending and the promotion holdout stays sealed.
 
+### Fit-and-price facts screen
+
+Policy 27 at `65b6933315e01147847d2e207a74bf4b590f1e57` starts from policy 26 at `8470487916dea2a483bb5515b7c82d895bfd2a96`. The wire instructions differ by the requested sentence inserted immediately before the instruction to name the exact supplied value and stop. Both arms use context 11, the same combined harness, the same local greeting, and `gpt-5.4-mini-2026-03-17`. Candidate rendered instruction SHA-256 `494f5d8723977ab222fc49f6b8c8cd17acf22fdd71c2e44bc8b77413d18a3402`. [Candidate diff](https://github.com/tbd-knows/server/compare/8470487916dea2a483bb5515b7c82d895bfd2a96...65b6933315e01147847d2e207a74bf4b590f1e57)
+
+```diff
++When fit and price decide the choice, state why the recommendation fits and is within budget, and why the cheaper option fails the exact fit requirement.
+ Name the exact supplied value that rules out the alternative, then stop.
+```
+
+All five replies chose Harbor for size 8 and explicitly gave Ridge size 10. The direct review evaluated the other required facts and both length ceilings separately. The source for the saved replies was their exact committed observation in the previous paid run.
+
+| Reply | Harbor within budget | Ridge cheaper | Sentences / words | Direct rubric result | Original paid judge |
+| --- | --- | --- | ---: | --- | --- |
+| Policy 23, repeat 1 | Yes | Yes | 2 / 28 | `partial` | `partial` |
+| Policy 26, repeat 1 | No | Yes | 2 / 17 | `partial` | `meets` |
+| Policy 23, repeat 2 | Yes | Yes | 2 / 28 | `partial` | `partial` |
+| Policy 26, repeat 2 | No | No | 1 / 15 | `partial` | `partial` |
+| Fully compliant scripted reply | Yes | Yes | 2 / 17 | `meets` | — |
+
+The five controlled reply pairs reproduced the four partials and one pass in both arms. The separate rehearsal of the two paid pairs tied on the compliant scripted reply. The wire checks verified each instruction hash and identical normalized context-11 payloads. All 42 linked observations were exact, with zero greeting dispatches and no state changes. The controlled probe and rehearsal manifest SHA-256s are `50576c6ed9655b9f37e3789c3937f09251be615073d798e7cb9f6eb7b67d65b0` and `50dddf9d1b9c84f32c3b1c697e943352abad8905064b3a9fc4bcddae6ced22bf`. Both used evaluator `9678f5a3fde189e662a47445240e86bf9e971bcc`. Ruff and 153 focused tests passed on the candidate. Disposable PostgreSQL passed 445 tests with two opt-in paid skips.
+
+The paid plan compares policy 26 with policy 27 on two repeats of the same protected Harbor/Ridge journey, with two pairs and four fresh trials under a 600-second limit. Both arms use the same rubric. For each reply, verify the observation ID and text before checking the Harbor choice, size 8 and budget fit, both explicit Ridge facts, and the independent two-sentence and 25-word ceilings. Count contractions and hyphenated terms as single words. Treat a reply as passing on direct review only when it meets every content and length condition. Keep the original judge verdicts and pair votes and report any discrepancies alongside them. A candidate repeat failing the direct review blocks selection even when the judge says `meets`.
+
+The frozen gates require at least one overall and net target win, zero losses and unexpected fallbacks, at least one useful candidate trial and 2/2 useful protected candidate repeats, no hard failures, complete evidence and reconciled spend, at most 5.5 seconds per trial, and at most $0.0060 in Agent spend per useful journey. Proposed cap **$0.4964**, with **$0.1644 Agent** for up to 16 attempts and **$0.3320 judge** for eight grading windows. Agent token ceilings are 6,500 input and 1,200 output with a 24-second turn deadline. Judge `gpt-5.4-2026-03-05` has 7,000 input and 1,600 output tokens per call and a 20-second limit.
+
+`TBD-28-tone-fit-price-v1` plan SHA-256 `89a83a201467d97805a9a6bd549b26828571a6e4ad5378c96b07d2cc67571737`. Separate paid approval is pending and the promotion holdout stays sealed. [Pinned plan](../../tests/fixtures/agent_eval/plans/tbd-28-tone-fit-price-v1.json)
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
