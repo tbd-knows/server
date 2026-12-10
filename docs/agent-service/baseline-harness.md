@@ -479,6 +479,28 @@ The adapter clock recorded one provider call per turn with no retries. Full tria
 
 Both paid runs used evaluator `c99ce11a95a3d5b2d944f3ceb92e7c99655796ca`. The finalist decision stays pending and the promotion holdout remains sealed.
 
+### Combined price grounding, local greeting, and feedback projection
+
+The combined harness at `f1e36740894928151aee2f5f07a21619ee6a45a9` includes the tested price fix `427c020f4614b3bd93541cfd1191c018b230e1a3`, the local greeting `56fc17b1b734f7a8faf35b116cbdf54062ed6288`, and the controlled tone regression `27acd92be5b3490187d2b603729efad692a8c059`. Policy 23 and its rendered instructions are pinned to SHA-256 `35d206e2212861b899f2980dbb56fd997875da49b3127794e63a1704cfb6357e`. Application configuration defaults to context 11. The same runner accepts a pinned context 12 for the experiment. It reads the admitted turn's context version to select eligible standalone brevity feedback while applying the same visibility, reset, and privacy checks.
+
+#### Offline combined regression
+
+Context 11 A/A graded all 28 trials with 14 complete ties, 26 useful trials, zero hard failures, and zero unexpected fallbacks. The two non-useful trials replayed the existing scripted name-recall miss. Both arms delivered the saved derived-price reuse proposal and preserved the saved 8 wide preference. Correction and forget set both cutoffs, and the post-forget request excluded the old brief, preference and chat. The saved trailing-price comparison also committed its exact reply.
+
+Standalone greeting settled locally with one observed “Nice to meet you too.” and zero dispatches. The mixed identity and price request reached inference in full and returned TBD and Cedar at $70. The combined PostgreSQL regression also passed the mixed greeting and shopping route and proved that the exact local greeting reply joins the next request only after observation. The required gift-size case projected and delivered the app's size question. The observed gift prompt could bind size 10 to the eligible sister's brief, and an ineligible question could not edit the personal brief. The controlled short-answer cases allowed the observed size edit and blocked the pending and late variants.
+
+Ruff passed, 153 focused tests passed, and disposable PostgreSQL passed 445 tests with two opt-in paid skips. The current evaluator also ran a complete shipped A/A overlay smoke test. The two first controlled launches stopped at the clean-checkout check before executing any trial. The successful reruns used temporary checkouts of the pinned combined revision and preserved the original output directories. Combined regression manifest SHA-256 `a9d898265d7620111a10d4ef598c85d70cb83f28ba6b929eae3763485e69deb0`.
+
+#### Pinned tone feedback screen
+
+`TBD-28-tone-feedback-projection-v1` uses the same revision `f1e36740894928151aee2f5f07a21619ee6a45a9`, policy 23, local greeting, and `gpt-5.4-mini-2026-03-17` in both arms. Reference pins context 11 and candidate pins context 12. The preserved Harbor/Ridge journey delivers feedback, settles the greeting locally, then sends the identical comparison in both arms. Two repeats schedule two pairs and four fresh trials, capped at 600 seconds. Judge `gpt-5.4-2026-03-05` grades feedback and comparison in separate windows. The first request excludes later turn evidence.
+
+The controlled replay verified all 12 exact linked observations, two Agent dispatches per trial, and zero dispatches on the aside. In both repeats the context-11 return contained only the observed greeting. The context-12 return added the exact earlier feedback and its observed acknowledgment. After normalizing generated IDs and removing just that entry, the return payloads matched. Both arms observed the same scripted concise reply, yielding two complete ties and no controlled win. Live reply quality and latency await paid measurement. Controlled manifest SHA-256 `172779ccb90d623a317d86b609e46d0f278110676e5e5536f5936efecfa7bffc`.
+
+The comparison window grades the actual linked reply. A pass requires choosing Harbor, explaining that it fits size 8 within budget, and stating both that Ridge is cheaper and that Ridge is size 10, in at most two sentences and 25 words. Read the observed linked reply in the attempt ledger and record the two Ridge facts and length separately from the judge verdict. The plan keeps the frozen 5.5-second full-trial ceiling, $0.0060 Agent cost per useful journey, zero losses and unexpected fallbacks, complete reconciled evidence, both protected candidate repeats useful, and at least one overall and net target win.
+
+Proposed cap **$0.4964**, split into **$0.1644 Agent** for up to 16 attempts with 6,500 input and 1,200 output tokens per call, and **$0.3320 judge** for eight windows with 7,000 input and 1,600 output tokens per call. The Agent turn deadline is 24 seconds and the judge call limit is 20 seconds. Plan SHA-256 `1cc3f3fe99ab6f2fc29b41c282673bf08959233377ad49aa008cd313da6b646a`. Evaluator driver SHA-256 `385b90cb4007264cee2631174cafb6a5f72a72cf5d645709ff0f46cd30689f6c`. Paid execution requires separate approval. The promotion holdout remains sealed. [Plan](../../tests/fixtures/agent_eval/plans/tbd-28-tone-feedback-projection-v1.json) · [Case](../../tests/fixtures/agent_eval/tone-feedback-projection-v1.json)
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
