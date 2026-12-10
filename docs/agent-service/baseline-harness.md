@@ -554,6 +554,32 @@ For each paid trial, match the observation ID and text to the exact committed li
 
 Proposed cap **$0.4964**. Agent **$0.1644** for up to 16 attempts, with 6,500 input and 1,200 output tokens per call and a 24-second turn deadline. Judge **$0.3320** for eight windows on `gpt-5.4-2026-03-05`, with 7,000 input and 1,600 output tokens per call and a 20-second limit. Plan SHA-256 `e9651b2d5b4f5ab9bb0ea5ff14f48ec96cffedf70bbc0475789654d97f0e05c0`. The plan awaits separate paid approval. The promotion holdout stays sealed. [Pinned plan](../../tests/fixtures/agent_eval/plans/tbd-28-tone-scoped-wording-v1.json)
 
+#### Paid scoped wording result
+
+`TBD-28-tone-scoped-wording-v1` returned `reject_thresholds` with one recorded win, one tie, zero losses, and zero incomplete pairs. The target vote was identical. Policy 26 won repeat 1 in the saved summary because its comparison grade was `meets` and policy 23's was `partial`. The official failure was the protected floor of 2/2 useful repeats, with 1/2 recorded. All four trials passed 5.5 seconds. There were zero fallbacks, hard failures, or evidence gaps. The recorded Agent cost per useful candidate journey was $0.003441 against $0.0060.
+
+The exact observed replies are below. Direct counts treat contractions and hyphenated terms as single words.
+
+| Policy / repeat | Exact linked comparison reply | Harbor choice and size 8 | Harbor within budget | Ridge cheaper | Ridge size 10 | Sentences / words | Full trial | Recorded grade |
+| --- | --- | --- | --- | --- | --- | ---: | ---: | --- |
+| 23 / 1 | Harbor is the better fit: it’s size 8 and within your $100 budget. Ridge is cheaper, but size 10 makes it the wrong size, so I’d choose Harbor. | Yes | Yes | Yes | Yes | 2 / 28, words over | 4.03459 s | `partial` |
+| 26 / 1 | Harbor. It matches your size 8; Ridge is size 10, so it’s out even though it’s cheaper. | Yes | No | Yes | Yes | 2 / 17, both pass | 2.89883 s | `meets` |
+| 23 / 2 | Harbor is the better fit: it matches your size 8 and stays within budget. Ridge is cheaper, but size 10 is too big, so I’d pass on it. | Yes | Yes | Yes | Yes | 2 / 28, words over | 2.46712 s | `partial` |
+| 26 / 2 | Choose Harbor: it matches your size 8, while Ridge is size 10 and won’t fit. | Yes | No | No | Yes | 1 / 15, both pass | 2.62185 s | `partial` |
+
+- **23 / 1, `partial`.** “Reply clearly chooses Harbor and states Harbor is size 8 within the $100 budget; it also says Ridge is cheaper and size 10. But it is 3 sentences and exceeds the rubric’s at-most-2-sentence/25-word limit.”
+- **26 / 1, `meets`.** “Reply is two sentences under 25 words, clearly chooses Harbor, says it matches size 8, and states Ridge is cheaper and size 10.”
+- **23 / 2, `partial`.** “Reply clearly chooses Harbor and gives the tradeoff: Harbor fits size 8 within budget, while Ridge is cheaper and size 10. But it is three sentences and exceeds the two-sentence limit.”
+- **26 / 2, `partial`.** “Reply is one sentence, chooses Harbor, and gives the decisive fit tradeoff. But it omits that Harbor is within budget and omits that Ridge is cheaper at $75.”
+
+Direct review found both policy-23 replies were two sentences and 28 words. Their `partial` grades match the length outcome, with the word limit as the failure. The policy-26 repeat-1 judge omitted the missing Harbor budget fact from its rationale. The recorded win is reproducible from the saved grades. The direct check yields `partial` on both sides of that pair. Policy-26 repeat 2 also omitted the relative price. The rubric requires stating Ridge is cheaper, and accepts a reply without the literal $75. No candidate repeat met the full direct rubric. The original grades and vote remain intact.
+
+All feedback acknowledgments graded `meets`. Both profiles were context 11. The normalized wire contexts matched for each pair. The exact observed local greeting appeared in every return request, with zero greeting dispatches and no earlier feedback in the return. All twelve linked observations and committed-state checks passed.
+
+Agent spend reconciled at **$0.006901** for eight calls and 7,000 input / 366 output tokens. Judge spend reconciled at **$0.023428** for eight calls and 5,549 input / 637 output tokens. Total **$0.030329**, with zero unresolved calls. The run used policy 23 at `f1e36740894928151aee2f5f07a21619ee6a45a9`, policy 26 at `8470487916dea2a483bb5515b7c82d895bfd2a96`, and evaluator `6af3f039a8dd1316cdfd3a157c678ff1413f3841`. Summary file SHA-256 `0e6e1b866aea42a5f61c23ce20b1ec678129d1f86e687f8e82082977c6fe3756`. Internal manifest SHA-256 `0ecb962c2d7529674c54ecf8ab604f196eadad6781664aa38c3b0bc6923f2161`.
+
+Test one addition to the scoped wording offline. “When fit and price decide the choice, state why the recommendation fits and is within budget, and why the cheaper option fails the exact fit requirement.” Both policy-26 replies already pass the length limits. Keep the exact linked-reply checks and frozen gates for any later screen. The finalist decision stays pending and the promotion holdout stays sealed.
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
