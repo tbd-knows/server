@@ -631,6 +631,32 @@ All feedback acknowledgments graded `meets`. Exact delivery and committed state 
 
 The run used policy 26 at `8470487916dea2a483bb5515b7c82d895bfd2a96`, policy 27 at `65b6933315e01147847d2e207a74bf4b590f1e57`, and evaluator `1399ecdec003f2a5d615b193bac924a2cad28fe3`. Summary file SHA-256 `92bf973f95afb385b95d8afa783a687e59858df9bd235dd3d979e59ee2d22424`. Internal manifest SHA-256 `c7780e269c495db2cb672117ea9e543c8b61eb9449d5a7c7995222b079fbf55c`. The audit used the saved evidence only. Paid wording screens are paused and the promotion holdout stays sealed.
 
+#### Offline two-sentence fit-and-price candidate
+
+Policy 28 at `4620c51b10642e9d7016c2820bf65223c8e88806` starts directly from policy 27 at `65b6933315e01147847d2e207a74bf4b590f1e57` on context 11. It consolidates the three comparison instructions and keeps the existing material-uncertainty sentence. The rendered instruction SHA-256 is `b37be2bc6392828ae38a28042e56bd92baef7210fa8eded6ce9d9d2873ef31e2`. [Rendered wording diff](https://github.com/tbd-knows/server/compare/65b6933315e01147847d2e207a74bf4b590f1e57...4620c51b10642e9d7016c2820bf65223c8e88806)
+
+```diff
+-When the supplied facts settle the choice, give the recommendation and decisive tradeoff in one or two short sentences. When fit and price decide the choice, state why the recommendation fits and is within budget, and why the cheaper option fails the exact fit requirement. Name the exact supplied value that rules out the alternative, then stop.
++When fit and price settle the choice, put the recommendation, fit, and budget in the first sentence. In the second, say which option is cheaper and name the exact supplied fit value that rules it out. End there.
+ Mention uncertainty when it could change the choice.
+```
+
+The offline examples trim only the trailing fit-requirement phrases from the two paid policy-27 replies. All four replies choose Harbor, say it fits size 8 and the budget, and state Ridge is cheaper and size 10.
+
+| Reply | Sentences / words | Direct rubric | Requested sentence layout |
+| --- | ---: | --- | --- |
+| Paid repeat 1 | 2 / 27 | `partial`, exceeds the word ceiling | Meets |
+| Repeat 1 trim | 2 / 23 | `meets` | Meets |
+| Paid repeat 2 | 2 / 28 | `partial`, exceeds the word ceiling | Fit and budget appear in sentence two |
+| Repeat 2 trim | 2 / 23 | `meets` | Fit and budget appear in sentence two |
+
+- **Repeat 1 trim.** “Choose Harbor — it matches your required size 8 and stays within your $100 budget. Ridge is cheaper, but size 10 rules it out.”
+- **Repeat 2 trim.** “Choose Harbor. It matches your size 8 and stays within your $100 budget; Ridge is cheaper but the size 10 rules it out.”
+
+The trims are controlled examples of content and length. The sentence-layout column checks the new instruction independently. The paid comparison grades and original observations remain preserved.
+
+All four comparisons tied when scripted replies were run through policy 27 and policy 28. Each arm graded the two originals `partial` and the two trims `meets`, with 24 exact linked observations. The wire trace verified both rendered instruction hashes, matching normalized context-11 payloads, and the same zero-dispatch greeting. All committed-state checks passed. Ruff and 153 focused tests passed on policy 28. Disposable PostgreSQL passed 445 tests with two opt-in paid skips. Controlled manifest SHA-256 `b4c0276af6dd5b7a198c16004233a77534afd865d02de781fe935571c262cfd0`, using evaluator `7c0af76c3ad5b0ac23953f9ff1399ada83135507`. No paid plan was prepared or run. Paid screens stay paused and the promotion holdout stays sealed.
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
