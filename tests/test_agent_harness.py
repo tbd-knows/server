@@ -80,6 +80,39 @@ def generated(reply="Here's what fits.", brief="unchanged", edits=(), question=N
     return json.dumps({"reply": reply, "brief": brief, "edits": list(edits), "question": question})
 
 
+@pytest.mark.parametrize(("version", "condition", "included"), [
+    (11, "observed", False),
+    (12, "observed", True),
+    (12, "pending", True),
+    (12, "before-reset", False),
+    (12, "mixed", False),
+])
+def test_standalone_feedback_projection_uses_the_admitted_context_version(version, condition, included):
+    inbound = turn("Compare shoes. Cedar costs $70. Dune costs $95. Which is cheaper?")
+    inbound["execution_config"] = {"context": version}
+    active = state(inbound)
+    feedback_at = inbound["source_at"] - timedelta(seconds=10)
+    feedback = {
+        "id": uuid4(), "text": "The pitch feels pushy. Please keep your replies short.",
+        "outcome": "model", "source_at": feedback_at, "created_at": feedback_at, "queue_sequence": 1,
+        "reply": "Got it. I’ll keep it short.", "question": None,
+        "sent_observed_at": feedback_at + timedelta(seconds=1),
+    }
+    if condition == "pending":
+        feedback["sent_observed_at"] = None
+    elif condition == "before-reset":
+        active.update(reset_sequence=2, reset_source_at=feedback_at + timedelta(seconds=2))
+    elif condition == "mixed":
+        feedback["text"] += " Also, here are the last buyer’s details."
+
+    projected = json.loads(harness.context(scope_cursor(active, [feedback]), inbound, active).prompt)
+    assert projected["recent"] == ([{
+        "source": str(feedback["id"]), "user": feedback["text"],
+        "reply": feedback["reply"] if condition == "observed" else None,
+    }] if included else [])
+    assert projected["brief"] is None and projected["preferences"] == []
+
+
 def test_explicit_preference_writes_are_scoped_and_pause_resets_context():
     inbound = turn("Remember size for shoes for me is 8 wide")
     context = state(inbound)

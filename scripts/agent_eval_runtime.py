@@ -439,7 +439,11 @@ def execute_case(store, fixture, observer, case, arm, calls):
     db, account, users, pairs, runner, event, intake, result = fixture(store)
     runner.config.clear()
     runner.config.update(arm.config)
-    if engine.execution_config(arm.config["model"], adapter=arm.config["adapter"]) != arm.config:
+    settings = {"adapter": arm.config["adapter"]}
+    # Older target checkouts expose a single fixed context through the same config builder.
+    if hasattr(harness, "SUPPORTED_CONTEXT_VERSIONS"):
+        settings["context_version"] = arm.config["context"]
+    if engine.execution_config(arm.config["model"], **settings) != arm.config:
         raise EvidenceError("target's effective settings differ from the frozen profile")
     if sha(harness.INSTRUCTIONS) != arm.instructions_sha256:
         raise EvidenceError("target's instruction body differs from the frozen hash")

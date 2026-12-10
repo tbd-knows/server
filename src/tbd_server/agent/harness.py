@@ -88,6 +88,8 @@ CONSTRAINTS = {
     "material": r"(?:my material(?: is|:)|i (?:need|want|prefer)) (cotton|linen|wool|leather|silk|polyester|nylon|denim|suede)",
 }
 CONTEXT_VERSION = 11
+FEEDBACK_CONTEXT_VERSION = 12
+SUPPORTED_CONTEXT_VERSIONS = (CONTEXT_VERSION, FEEDBACK_CONTEXT_VERSION)
 SCHEMA_VERSION = 1
 
 
@@ -585,6 +587,11 @@ SOCIAL = re.compile(
     r"nice to meet you|good to meet you|what(?: is|'s|’s) my name|do you remember my name|"
     + INTRODUCTION + r")", re.I,
 )
+REPLY_LENGTH_FEEDBACK = re.compile(
+    r"(?:(?:the pitch feels pushy|your replies (?:feel|have felt) pushy)[.!]\s+)?"
+    r"(?:(?:please|(?:can|could|would) you)\s+)?keep your (?:replies|answers) (?:short|brief|concise)[.!?]?",
+    re.I,
+)
 
 
 def social_text(text):
@@ -635,10 +642,11 @@ def resolve_scope(turn, state, active, previous):
     return TurnScope(active, constraints, answer, retire)
 
 
-def task_history_matches(parent, projected, scope):
+def task_history_matches(parent, projected, scope, context_version):
     text = parent["text"]
     constraints, conflicts = request_constraints(text)
-    if not conflicts and not constraints and social_text(text) and not unclear_recipient(text, {}):
+    feedback = context_version == FEEDBACK_CONTEXT_VERSION and REPLY_LENGTH_FEEDBACK.fullmatch(text.strip())
+    if not conflicts and not constraints and not unclear_recipient(text, {}) and (social_text(text) or feedback):
         return True
     if projected is None or parent["queue_sequence"] < scope.active.task_cutoff:
         return False
@@ -680,6 +688,7 @@ class Projection:
 
 def context(cur, turn, state):
     previous = previous_turns(cur, turn)
+    context_version = turn.get("execution_config", {}).get("context", CONTEXT_VERSION)
     scope = resolve_scope(turn, state, brief_in_use(cur, turn, state), previous)
     if scope.clarification:
         return Projection(scope)
@@ -708,7 +717,7 @@ def context(cur, turn, state):
                 prior_text = identity_introduction(prior_text)
                 if not prior_text:
                     continue
-            elif not task_history_matches(parent, None if corrected else projected, scope):
+            elif not task_history_matches(parent, None if corrected else projected, scope, context_version):
                 continue
             reply = parent["reply"]
             visible_reply = (
