@@ -527,6 +527,33 @@ The ledger reconciled **$0.030708** with zero unresolved calls. Agent recorded e
 
 Keep context 11 as the working base. Test one scoped instruction for decisive comparisons. “Give the choice and decisive tradeoff in one or two short sentences, name the supplied value that rules out the alternative, and stop.” Use the four saved replies to verify the exact facts and length offline before proposing another screen. Preserve the frozen gates and sealed holdout.
 
+### Scoped decisive-comparison wording screen
+
+Policy 26 at `8470487916dea2a483bb5515b7c82d895bfd2a96` is a direct child of the combined policy-23 revision `f1e36740894928151aee2f5f07a21619ee6a45a9`. The candidate changes the rendered wording and policy version. Both arms use context 11, the same local greeting, and `gpt-5.4-mini-2026-03-17`. The prompt SHA-256 is `e164663a7c2777c09296c04056f5d235ecb8b72269646ef1f4e3fbd3421877e4`. [Candidate diff](https://github.com/tbd-knows/server/compare/f1e36740894928151aee2f5f07a21619ee6a45a9...8470487916dea2a483bb5515b7c82d895bfd2a96)
+
+```diff
+-Give the decisive tradeoff and name material uncertainty.
++When the supplied facts settle the choice, give the recommendation and decisive tradeoff in one or two short sentences. Name the exact supplied value that rules out the alternative, then stop. Mention uncertainty when it could change the choice.
+```
+
+The four prior replies were verified against the exact linked observations. The fully compliant scripted reply was “Choose Harbor at $95. It fits your size 8 and budget, while cheaper Ridge is size 10.” Every reviewed reply chose Harbor and stated that it fits size 8 within budget.
+
+| Reply | Sentences / words | Ridge cheaper | Ridge size 10 | Direct rubric check | Original paid judge |
+| --- | ---: | --- | --- | --- | --- |
+| Context 11, repeat 1 | 3 / 39 | Yes | Yes | `partial` | `partial` |
+| Context 12, repeat 1 | 3 / 20 | Yes | Yes | `partial` | `partial` |
+| Context 11, repeat 2 | 2 / 24 | Yes | No | `partial` | `meets` |
+| Context 12, repeat 2 | 3 / 20 | Yes | No | `partial` | `partial` |
+| Fully compliant scripted reply | 2 / 17 | Yes | Yes | `meets` | — |
+
+The five scripted reply pairs produced four `partial` cases and one `meets` case in both arms. The separate two-repeat screen rehearsal tied with the compliant scripted reply. The wire checks confirmed the rendered instruction hashes, the same normalized context-11 projections, and zero dispatches for the exact observed local greeting. All 42 linked replies were observed with state checks passing. The rehearsals used evaluator `03a0c8828790203ca01b878dab4882e3dd9f7a70`. Manifest SHA-256s were `bcf3d8a375d5e8a6a1d00ed800aa6c47d87322837481ce764e16ca04e88fffcb` for the five reply probes and `3cb000cbe716a950a48b213caf65f0d9ab5a505dfe11fde6454b50e83e2d0a33` for the rehearsal. On the candidate, Ruff and 153 focused tests passed, and disposable PostgreSQL passed 445 tests with two opt-in paid skips. The paid launch guard passed and the original paid verdicts were preserved.
+
+`TBD-28-tone-scoped-wording-v1` uses the same protected three-turn Harbor/Ridge case and rubric in both arms. It schedules two pairs and four fresh trials under a 600-second limit. The frozen rule requires at least one overall and one net target win, zero losses and unexpected fallbacks, at least one useful candidate trial overall, both protected candidate repeats useful, complete evidence and reconciled spend, at most 5.5 seconds per trial, and at most $0.0060 Agent spend per useful journey.
+
+For each paid trial, match the observation ID and text to the exact committed linked reply. Record the Harbor choice and fit/budget, Ridge cheaper, Ridge size 10, sentence count, and word count directly from that reply. Count contractions and hyphenated terms as single words. Treat two sentences and 25 words as separate ceilings. A reply that only says “wrong size” omits the required value. A candidate repeat must pass the direct check before the screen can support selection. Report discrepancies alongside the recorded judge grades and preserve the original outcomes.
+
+Proposed cap **$0.4964**. Agent **$0.1644** for up to 16 attempts, with 6,500 input and 1,200 output tokens per call and a 24-second turn deadline. Judge **$0.3320** for eight windows on `gpt-5.4-2026-03-05`, with 7,000 input and 1,600 output tokens per call and a 20-second limit. Plan SHA-256 `e9651b2d5b4f5ab9bb0ea5ff14f48ec96cffedf70bbc0475789654d97f0e05c0`. The plan awaits separate paid approval. The promotion holdout stays sealed. [Pinned plan](../../tests/fixtures/agent_eval/plans/tbd-28-tone-scoped-wording-v1.json)
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
