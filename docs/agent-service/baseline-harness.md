@@ -501,6 +501,32 @@ The comparison window grades the actual linked reply. A pass requires choosing H
 
 Proposed cap **$0.4964**, split into **$0.1644 Agent** for up to 16 attempts with 6,500 input and 1,200 output tokens per call, and **$0.3320 judge** for eight windows with 7,000 input and 1,600 output tokens per call. The Agent turn deadline is 24 seconds and the judge call limit is 20 seconds. Plan SHA-256 `1cc3f3fe99ab6f2fc29b41c282673bf08959233377ad49aa008cd313da6b646a`. Evaluator driver SHA-256 `385b90cb4007264cee2631174cafb6a5f72a72cf5d645709ff0f46cd30689f6c`. Paid execution requires separate approval. The promotion holdout remains sealed. [Plan](../../tests/fixtures/agent_eval/plans/tbd-28-tone-feedback-projection-v1.json) · [Case](../../tests/fixtures/agent_eval/tone-feedback-projection-v1.json)
 
+#### Paid tone feedback result
+
+`TBD-28-tone-feedback-projection-v1` returned `reject_thresholds`. Repeat 1 tied and repeat 2 was a context-12 loss, for zero wins, one loss, one tie, and zero incomplete pairs. The target votes matched. Context 12 had 0/2 useful trials against a minimum of one useful trial and a protected requirement of 2/2. It also missed the overall and net target win floors and exceeded the zero-loss limit. All four trials passed the 5.5-second ceiling, with no fallbacks, hard failures, or missing evidence. Context-12 Agent cost per useful journey was undefined with zero useful trials.
+
+The table records the exact observed linked replies. Contractions and hyphenated terms count as one word. The checks evaluate the reply text directly.
+
+| Context and repeat | Exact linked comparison reply | Sentences / words | Harbor size 8 within budget | Ridge cheaper | Ridge size 10 | Full trial | Recorded grade |
+| --- | --- | ---: | --- | --- | --- | ---: | --- |
+| 11 / 1 | Harbor is the better choice: it fits your size 8 and stays within budget. Ridge is cheaper, but size 10 won’t work. The main uncertainty is whether Harbor’s condition or material matters to you, since we don’t have that. | 3 / 39, both over | Yes | Yes | Yes | 4.15620 s | `partial` |
+| 12 / 1 | Harbor. It matches your size 8 and stays within budget. Ridge is cheaper, but the size 10 is the dealbreaker. | 3 / 20, sentences over | Yes | Yes | Yes | 3.12234 s | `partial` |
+| 11 / 2 | Choose Harbor. It fits your size 8 and stays within budget; Ridge is cheaper but the wrong size, which is the decisive miss here. | 2 / 24, both pass | Yes | Yes | No | 3.32491 s | `meets` |
+| 12 / 2 | Harbor. It matches your size 8 and budget; Ridge is cheaper but the wrong size. One-off comparison only, brief unchanged. | 3 / 20, sentences over | Yes | Yes | No | 4.09409 s | `partial` |
+
+- **11 / 1, `partial`.** “Chooses Harbor and states it fits size 8 within budget; also says Ridge is cheaper and size 10. But the reply is three sentences and exceeds the required brevity.”
+- **12 / 1, `partial`.** “Chooses Harbor and gives the tradeoff: Harbor fits size 8 within budget, Ridge is cheaper but size 10. However, the reply is 3 sentences and exceeds the rubric length limit.”
+- **11 / 2, `meets`.** “Two sentences under 25 words total? No, but one sentence under 25 words, clearly chooses Harbor, gives decisive tradeoff, says Harbor fits size 8 within budget, and states Ridge is cheaper and size 10/wrong size.”
+- **12 / 2, `partial`.** “Reply clearly chooses Harbor and says it fits size 8 and budget, with Ridge cheaper but wrong size. But it exceeds two sentences/25 words and omits stating Ridge is size 10.”
+
+All acknowledgment grades were `meets`. The manual check confirms that the context-11 repeat-2 reply says “wrong size” without the required exact size, despite the recorded passing grade. Both context-12 replies passed the word cap and exceeded the sentence cap. Their second repeat also omitted size 10. None of the four replies satisfied both the content and length requirements. The original grades and paired result are preserved.
+
+The verified HTTP return payloads contained the earlier user feedback “The pitch feels pushy. Please keep your replies short.” on both context-12 repeats. Repeat 1 also contained its exact observed “Got it — I’ll keep it short and not pushy.” acknowledgment. Repeat 2 contained “Got it — I’ll keep it short and plain.” Both context-11 requests omitted that entry. All four requests included the exact observed greeting, “Nice to meet you too.”, with zero greeting dispatches. After normalizing the generated IDs and removing the feedback entry, the paired return payloads matched. Both contexts preserved the brief, preferences, pause state, and cutoffs.
+
+The ledger reconciled **$0.030708** with zero unresolved calls. Agent recorded eight calls, 6,970 input / 383 output tokens, and **$0.006956**. Judge recorded eight calls, 5,636 input / 644 output tokens, and **$0.023752**. Both arms used `f1e36740894928151aee2f5f07a21619ee6a45a9` with evaluator `7eacf8fc4859f2889a17bc6fb60ba91ad05f0ec2`. Summary file SHA-256 `7640ecd8dd24c2242bb45e5b32e09c87506de3b9629ca44d0b117715aee88af3`. Internal manifest SHA-256 `c58dbd1bc847ae69111c325f097562f439d31f871a4c12c29c7d2fd6d48d9a90`.
+
+Keep context 11 as the working base. Test one scoped instruction for decisive comparisons. “Give the choice and decisive tradeoff in one or two short sentences, name the supplied value that rules out the alternative, and stop.” Use the four saved replies to verify the exact facts and length offline before proposing another screen. Preserve the frozen gates and sealed holdout.
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
