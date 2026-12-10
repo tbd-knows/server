@@ -104,7 +104,7 @@ CONTRADICTORY_IDENTITY = re.compile(
     re.I,
 )
 
-POLICY_VERSION = 26
+POLICY_VERSION = 27
 
 INSTRUCTIONS = "\n\n".join(
     re.findall(r"^```text\n(.*?)\n```$", Path(__file__).with_suffix(".md").read_text(encoding="utf-8"), re.M | re.S)
