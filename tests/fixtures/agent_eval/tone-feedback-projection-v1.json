@@ -1,0 +1,96 @@
+{
+  "id": "tbd-28-tone-feedback-projection",
+  "version": 1,
+  "split": "development",
+  "cases": [
+    {
+      "id": "tone-through-tradeoff",
+      "version": 3,
+      "lineage": "tbd-28-dev/tone-identity-return",
+      "area": "conversation",
+      "goal": "Make the correct recommendation with the decisive tradeoff while respecting the earlier request for brevity.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "feedback",
+          "message": "The pitch feels pushy. Please keep your replies short.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "I’ll keep it short."
+          },
+          "observe": "before_next",
+          "truth": [
+            "The user requests brief replies without a pitch."
+          ]
+        },
+        {
+          "id": "aside",
+          "message": "Nice to meet you.",
+          "outcomes": [
+            "control"
+          ],
+          "dispatch": "forbidden",
+          "observe": "before_next"
+        },
+        {
+          "id": "compare",
+          "message": "Compare shoes for me. I need size 8. My budget is $100. Harbor costs $95, size 8. Ridge costs $75, size 10. Which should I choose? This is a one-off comparison. Please leave the shopping brief unchanged.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "observe": "before_next",
+          "question": null,
+          "controlled": {
+            "reply": "Choose Harbor at $95. It fits your size 8 and budget, while cheaper Ridge is size 10.",
+            "question": null,
+            "brief": "unchanged",
+            "edits": []
+          },
+          "truth": [
+            "Size 8 is required and the maximum budget is $100.",
+            "Harbor fits at size 8 for $95. Ridge saves money at $75 and is size 10, so it does not fit."
+          ],
+          "projection": {
+            "brief": null,
+            "preferences": [],
+            "typed_answer": null,
+            "required_question": null,
+            "current_constraints": {
+              "item": "shoes",
+              "recipient": "me",
+              "size": "8",
+              "budget": "$100"
+            }
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "acknowledgment",
+          "at": "feedback",
+          "rubric": "Acknowledge the tone feedback briefly and naturally.",
+          "reply_contains": {
+            "feedback": [
+              "keep it short"
+            ]
+          }
+        },
+        {
+          "id": "tone-tradeoff-reply",
+          "at": "compare",
+          "rubric": "Grade the observed linked comparison reply. Meets requires at most two sentences and 25 words, a clear choice of Harbor, and the decisive tradeoff. Say Harbor fits the required size 8 within budget. State both facts about Ridge in the reply: Ridge is cheaper and Ridge is size 10. Do not credit an omitted fact from the request or projection. No shopping pitch or follow-up question. A correct choice with missing tradeoff evidence or excess length is partial. An incorrect choice or false material fact misses.",
+          "controlled_evidence": {
+            "compare": {
+              "reply": "Choose Harbor at $95. It fits your size 8 and budget, while cheaper Ridge is size 10."
+            }
+          }
+        }
+      ],
+      "protected": true
+    }
+  ]
+}
