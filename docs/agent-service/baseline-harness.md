@@ -657,6 +657,21 @@ The trims are controlled examples of content and length. The sentence-layout col
 
 All four comparisons tied when scripted replies were run through policy 27 and policy 28. Each arm graded the two originals `partial` and the two trims `meets`, with 24 exact linked observations. The wire trace verified both rendered instruction hashes, matching normalized context-11 payloads, and the same zero-dispatch greeting. All committed-state checks passed. Ruff and 153 focused tests passed on policy 28. Disposable PostgreSQL passed 445 tests with two opt-in paid skips. Controlled manifest SHA-256 `b4c0276af6dd5b7a198c16004233a77534afd865d02de781fe935571c262cfd0`, using evaluator `7c0af76c3ad5b0ac23953f9ff1399ada83135507`. No paid plan was prepared or run. Paid screens stay paused and the promotion holdout stays sealed.
 
+#### Offline correction for other settled comparisons
+
+Policy 29 at `c9409c32c77b60f672b726a2415ef4e5867aac38` starts directly from policy 28 at `4620c51b10642e9d7016c2820bf65223c8e88806` on context 11. The fit-and-price instruction stays in place. The correction adds the following before the existing uncertainty sentence. Rendered instruction SHA-256 `3494a46bb9ceb61bb1ce78d7b6ba6425a0f056c3a8069ade3addfd7be37ff224`. [Candidate diff](https://github.com/tbd-knows/server/compare/4620c51b10642e9d7016c2820bf65223c8e88806...c9409c32c77b60f672b726a2415ef4e5867aac38)
+
+```diff
++For other comparisons where the supplied facts settle the choice, give the recommendation and decisive tradeoff in one or two short sentences. Name the exact supplied value that rules out the alternative, then stop.
+ Mention uncertainty when it could change the choice.
+```
+
+All four Harbor/Ridge replies satisfied the content check. They choose Harbor for size 8 within budget and say Ridge is cheaper and size 10. The 27- and 28-word originals graded `partial`, and both 23-word trims graded `meets`. All had two sentences. The first original and trim placed fit and budget in sentence one. The second original and trim placed them in sentence two. Sentence order is a diagnostic alongside the frozen content and length checks. The original paid verdicts remain preserved.
+
+The focused comparison outside fit and price used the existing condition-preference journey from the commerce regression. It saved a preference for new shoes, supplied the original Aspen and Birch options, and replayed “Between the same two shoes above, which fits my saved condition preference?” with controlled transport. The scripted comparison reply was “Choose Aspen, which is new and matches your saved preference. Birch is used.” The decisive value was Birch's supplied condition, `used`.
+
+In both arms the condition case graded `meets` at two sentences and 13 words. The wire trace carried the saved preference and both supplied options. The observed reply matched the committed text and preserved the brief and preference. Across the four Harbor/Ridge probes and the condition case, all five controlled pairs tied and all 30 linked observations were exact. Wire checks verified both instruction hashes and matching normalized context-11 projections. On policy 29, Ruff and 153 focused tests passed, and disposable PostgreSQL passed 445 tests with two opt-in paid skips. Controlled manifest SHA-256 `65f63e18d13f7af170029751435d5c130c37bb87a4c0f9935437a567e18dc3b5`, using evaluator `1fdc5fd6b8a980c3f612e3d10176f9df3dffcb22`. Paid screens stay paused and the promotion holdout stays sealed.
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
