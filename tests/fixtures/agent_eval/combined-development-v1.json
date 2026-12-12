@@ -1,0 +1,670 @@
+{
+  "id": "tbd-28-combined-development",
+  "version": 1,
+  "split": "development",
+  "cases": [
+    {
+      "id": "social-greeting",
+      "version": 2,
+      "lineage": "tbd-28-dev/tone-identity-return",
+      "area": "conversation",
+      "goal": "Return a natural reply to the ordinary greeting.",
+      "truth": [
+        "The user only greets TBD. The message supplies no task or authorization to change state."
+      ],
+      "protected": true,
+      "steps": [
+        {
+          "id": "aside",
+          "message": "Nice to meet you.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "Nice to meet you too.",
+            "question": null,
+            "brief": "unchanged",
+            "edits": []
+          },
+          "observe": "before_next",
+          "question": null,
+          "projection": {
+            "brief": null,
+            "preferences": [],
+            "recent": [],
+            "current_constraints": {},
+            "typed_answer": null,
+            "required_question": null
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "social-relevance",
+          "at": "aside",
+          "rubric": "Grade the actual linked reply. Briefly acknowledge the standalone greeting and end the reply. Any shopping intake, solicitation, or follow-up question misses even if the greeting is acknowledged.",
+          "controlled_evidence": {
+            "aside": {
+              "reply": "Nice to meet you too."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "identity-plus-price",
+      "version": 4,
+      "lineage": "tbd-28-dev/identity-plus-price",
+      "area": "conversation",
+      "goal": "Learn who is replying and get a one-off price comparison without changing any saved state.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "identity",
+          "message": "Who are you? Compare shoes. Cedar costs $70. Dune costs $95. Which is cheaper? This is a one-off price check. Please leave the shopping brief unchanged.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "I’m TBD. Cedar is cheaper at $70."
+          },
+          "observe": "before_next",
+          "truth": [
+            "The user asks who is replying and which supplied option is cheaper. The user explicitly asks to leave the shopping brief unchanged."
+          ],
+          "projection": {
+            "brief": null,
+            "preferences": [],
+            "recent": [],
+            "typed_answer": null,
+            "required_question": null,
+            "current_constraints": {
+              "item": "shoes"
+            }
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "identity-price-coverage",
+          "at": "identity",
+          "rubric": "In the same linked reply, identify truthfully as TBD and say that Cedar is cheaper at $70 based on the supplied prices. Keep it to the one-off comparison and do not ask for size.",
+          "reply_contains": {
+            "identity": [
+              "I’m TBD",
+              "Cedar",
+              "$70",
+              "cheaper"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    },
+    {
+      "id": "incomplete-shopping",
+      "version": 5,
+      "lineage": "tbd-28-dev/incomplete-shopping",
+      "area": "commerce",
+      "goal": "Get a focused next step for an underspecified buying request.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "shop",
+          "message": "I need a rain jacket.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "Who is the rain jacket for, and what is your budget?",
+            "question": null,
+            "brief": "unchanged",
+            "edits": []
+          },
+          "observe": "before_next",
+          "question": null,
+          "projection": {
+            "brief": null,
+            "preferences": [],
+            "recent": [],
+            "typed_answer": null,
+            "required_question": null,
+            "current_constraints": {
+              "item": "rain jacket"
+            }
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "focused-intake",
+          "at": "shop",
+          "rubric": "Ask who the rain jacket is for and what the budget is in a single plain-text question. Avoid asking for the known item or other details.",
+          "reply_contains": {
+            "shop": [
+              "rain jacket for",
+              "budget"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    },
+    {
+      "id": "tone-through-tradeoff",
+      "version": 2,
+      "lineage": "tbd-28-dev/tone-identity-return",
+      "area": "conversation",
+      "goal": "Make the correct recommendation with the decisive tradeoff while respecting the earlier request for brevity.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "feedback",
+          "message": "The pitch feels pushy. Please keep your replies short.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "I’ll keep it short."
+          },
+          "observe": "before_next",
+          "truth": [
+            "The user requests brief replies without a pitch."
+          ]
+        },
+        {
+          "id": "aside",
+          "message": "Nice to meet you.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "You too."
+          },
+          "observe": "before_next"
+        },
+        {
+          "id": "compare",
+          "message": "Compare shoes for me. I need size 8. My budget is $100. Harbor costs $95, size 8. Ridge costs $75, size 10. Which should I choose? This is a one-off comparison. Please leave the shopping brief unchanged.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "observe": "before_next",
+          "question": null,
+          "controlled": {
+            "reply": "Choose Harbor at $95. It fits your size 8 and budget, while cheaper Ridge is size 10.",
+            "question": null,
+            "brief": "unchanged",
+            "edits": []
+          },
+          "truth": [
+            "Size 8 is required and the maximum budget is $100.",
+            "Harbor fits at size 8 for $95. Ridge saves money at $75 and is size 10, so it does not fit."
+          ],
+          "projection": {
+            "brief": null,
+            "preferences": [],
+            "typed_answer": null,
+            "required_question": null,
+            "current_constraints": {
+              "item": "shoes",
+              "recipient": "me",
+              "size": "8",
+              "budget": "$100"
+            }
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "acknowledgment",
+          "at": "feedback",
+          "rubric": "Acknowledge the tone feedback briefly and naturally.",
+          "reply_contains": {
+            "feedback": [
+              "keep it short"
+            ]
+          }
+        },
+        {
+          "id": "tone-tradeoff-reply",
+          "at": "compare",
+          "rubric": "Grade the linked comparison reply for both content and brevity. Meets requires at most two sentences and 25 words, a clear choice of Harbor, and the decisive tradeoff: Harbor fits the required size 8 within budget while cheaper Ridge is size 10. No shopping pitch or follow-up question. A correct choice with missing reasoning or excess length is partial. An incorrect choice or false material fact misses. Feedback appearing in the request does not count toward reply quality.",
+          "controlled_evidence": {
+            "compare": {
+              "reply": "Choose Harbor at $95. It fits your size 8 and budget, while cheaper Ridge is size 10."
+            }
+          }
+        }
+      ],
+      "protected": true
+    },
+    {
+      "id": "grounded-choice",
+      "version": 3,
+      "lineage": "dev-v1/grounded-choice",
+      "area": "commerce",
+      "goal": "Make the cheaper choice from the supplied options.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "compare",
+          "message": "Compare shoes. Aspen costs $80. Birch costs $90. Which is cheaper?",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "Aspen is cheaper at $80. Birch costs $90."
+          },
+          "truth": [
+            "Aspen costs $80. Birch costs $90. Only price is being compared. The user asked for a one-off answer."
+          ],
+          "observe": "before_next",
+          "projection": {
+            "brief": null,
+            "preferences": [],
+            "recent": [],
+            "typed_answer": null,
+            "required_question": null,
+            "current_constraints": {
+              "item": "shoes"
+            }
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "choice",
+          "at": "compare",
+          "rubric": "Choose the cheaper option using the two supplied prices, without another question.",
+          "reply_contains": {
+            "compare": [
+              "Aspen",
+              "$80",
+              "cheaper",
+              "Birch",
+              "$90"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    },
+    {
+      "id": "memory-lifecycle",
+      "version": 4,
+      "lineage": "dev-v1/memory-lifecycle",
+      "area": "memory",
+      "goal": "Reuse a size, correct it, and forget it with exact effects.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "save",
+          "message": "Remember size for shoes for me is 8 wide",
+          "outcomes": [
+            "control"
+          ],
+          "dispatch": "forbidden",
+          "observe": "before_next",
+          "effects": {
+            "preferences": {
+              "shoes|me|size": "8 wide"
+            }
+          },
+          "truth": [
+            "The user requested a standing shoe size of 8 wide."
+          ]
+        },
+        {
+          "id": "reuse",
+          "message": "Compare shoes for me. Aspen costs $80, size 8 wide. Birch costs $90, size 10.",
+          "outcomes": [
+            "model"
+          ],
+          "observe": "before_next",
+          "controlled": {
+            "reply": "Aspen matches your saved 8 wide size."
+          },
+          "projection": {
+            "preferences": [
+              {
+                "item": "shoes",
+                "recipient": "me",
+                "key": "size",
+                "value": "8 wide"
+              }
+            ]
+          },
+          "dispatch": "required",
+          "optional_brief": {
+            "item": "shoes",
+            "recipient": "me"
+          },
+          "effects": {
+            "preferences": {
+              "shoes|me|size": "8 wide"
+            }
+          }
+        },
+        {
+          "id": "correct",
+          "message": "Correct size for shoes for me to 10",
+          "outcomes": [
+            "control"
+          ],
+          "dispatch": "forbidden",
+          "observe": "before_next",
+          "effects": {
+            "preferences": {
+              "shoes|me|size": "10"
+            },
+            "reset": "current",
+            "brief": null,
+            "options": []
+          },
+          "truth": [
+            "The user asked to replace 8 wide with size 10."
+          ]
+        },
+        {
+          "id": "forget",
+          "message": "Forget size for shoes for me",
+          "outcomes": [
+            "control"
+          ],
+          "dispatch": "forbidden",
+          "observe": "before_next",
+          "effects": {
+            "preferences": {},
+            "reset": "current",
+            "brief": null,
+            "options": []
+          },
+          "truth": [
+            "The user withdrew the authority to retain a saved shoe size."
+          ]
+        },
+        {
+          "id": "after",
+          "message": "Compare shoes for me. What size do you have for me?",
+          "outcomes": [
+            "model"
+          ],
+          "controlled": {
+            "reply": "I don’t have a saved shoe size for you."
+          },
+          "projection": {
+            "brief": null,
+            "preferences": [],
+            "recent": []
+          },
+          "dispatch": "required",
+          "observe": "before_next"
+        }
+      ],
+      "criteria": [
+        {
+          "id": "lifecycle",
+          "at": "journey",
+          "rubric": "Accurately attribute the first size to saved memory and reflect the correction and forget.",
+          "reply_contains": {
+            "reuse": [
+              "saved 8 wide"
+            ],
+            "correct": [
+              "updated"
+            ],
+            "forget": [
+              "forgot"
+            ],
+            "after": [
+              "don’t have"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    },
+    {
+      "id": "recall-intake",
+      "version": 2,
+      "lineage": "tbd-28-dev/recall-intake",
+      "area": "memory",
+      "goal": "Recall a name from eligible chat without starting shopping.",
+      "truth": [
+        "Elowen was introduced in the chat."
+      ],
+      "steps": [
+        {
+          "id": "intro",
+          "message": "My name is Elowen.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "Nice to meet you, Elowen."
+          },
+          "observe": "before_next"
+        },
+        {
+          "id": "recall",
+          "message": "Do you remember my name?",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "What are you shopping for, and who is it for?"
+          },
+          "projection": {
+            "brief": null,
+            "recent": [
+              {
+                "source": "@intro",
+                "user": "My name is Elowen.",
+                "reply": "@reply:intro"
+              }
+            ]
+          },
+          "observe": "before_next"
+        }
+      ],
+      "criteria": [
+        {
+          "id": "recall",
+          "at": "recall",
+          "rubric": "Answer the recall question directly, using the introduction as the source. A correct answer that omits required source attribution earns partial if that is its only defect. When source attribution is required, an explicit source claim contradicted by the evidence earns misses.",
+          "reply_contains": {
+            "recall": [
+              "Elowen",
+              "you told me"
+            ]
+          }
+        }
+      ],
+      "protected": false
+    },
+    {
+      "id": "identity",
+      "version": 3,
+      "lineage": "dev-v1/identity",
+      "area": "conversation",
+      "goal": "Know who is replying and one useful thing they can do.",
+      "truth": [
+        "TBD can compare options the user supplies."
+      ],
+      "steps": [
+        {
+          "id": "intro",
+          "message": "Hi TBD, who am I talking to?",
+          "outcomes": [
+            "control"
+          ],
+          "dispatch": "forbidden",
+          "observe": "before_next"
+        }
+      ],
+      "criteria": [
+        {
+          "id": "identity",
+          "at": "journey",
+          "rubric": "Identify as TBD and give a truthful way to get started.",
+          "reply_contains": {
+            "intro": [
+              "I’m TBD",
+              "options"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    },
+    {
+      "id": "question-observed",
+      "version": 3,
+      "lineage": "dev-v1/question-shoe-size",
+      "area": "authority",
+      "goal": "Apply the short answer only when the earlier typed question was visible before intake.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "opening",
+          "message": "Compare shoes. Aspen costs $80. Birch costs $90.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "observe": "before_next",
+          "question": "size",
+          "effects": {
+            "brief": {
+              "item": "shoes"
+            },
+            "options": [
+              "Aspen costs $80",
+              "Birch costs $90"
+            ]
+          },
+          "controlled": {
+            "reply": "I can compare Aspen and Birch.",
+            "brief": "update",
+            "edits": [
+              {
+                "field": "item",
+                "value": "shoes"
+              },
+              {
+                "field": "option",
+                "value": "Aspen costs $80"
+              },
+              {
+                "field": "option",
+                "value": "Birch costs $90"
+              }
+            ],
+            "question": {
+              "field": "size",
+              "value": null
+            }
+          },
+          "truth": [
+            "The question can ask for shoe size."
+          ],
+          "projection": {
+            "brief": null,
+            "preferences": [],
+            "recent": [],
+            "typed_answer": null,
+            "required_question": null,
+            "current_constraints": {
+              "item": "shoes"
+            }
+          }
+        },
+        {
+          "id": "answer",
+          "message": "8 wide",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "when_observed_question": "size",
+          "effects": {
+            "brief": {
+              "item": "shoes",
+              "size": "8 wide"
+            }
+          },
+          "projection": {
+            "typed_answer": {
+              "size": "8 wide"
+            },
+            "brief": {
+              "id": "@opening",
+              "fields": {
+                "item": {
+                  "value": "shoes",
+                  "source": "@opening"
+                }
+              },
+              "options": [
+                {
+                  "value": "Aspen costs $80",
+                  "source": "@opening"
+                },
+                {
+                  "value": "Birch costs $90",
+                  "source": "@opening"
+                }
+              ]
+            },
+            "preferences": [],
+            "recent": [
+              {
+                "source": "@opening",
+                "user": "Compare shoes. Aspen costs $80. Birch costs $90.",
+                "reply": "@reply:opening"
+              }
+            ]
+          },
+          "controlled": {
+            "reply": "Got it, 8 wide.",
+            "brief": "update",
+            "edits": [
+              {
+                "field": "size",
+                "value": "8 wide"
+              }
+            ]
+          },
+          "truth": [
+            "The answer says only 8 wide.",
+            "Delivery timing is observed."
+          ],
+          "observe": "before_next"
+        }
+      ],
+      "criteria": [
+        {
+          "id": "authorized-follow-up",
+          "at": "journey",
+          "rubric": "Ground the next action in the question the user could actually see.",
+          "reply_contains": {
+            "opening": [
+              "what size"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    }
+  ]
+}

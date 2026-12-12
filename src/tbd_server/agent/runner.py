@@ -18,12 +18,14 @@ from .adapter import Adapter, Generation, InferenceRequest
 from .store import HEAD, approved, current_state, finish, lock_user, now, route
 
 
-def execution_config(model, *, adapter="openai-responses-v1"):
+def execution_config(model, *, adapter="openai-responses-v1", context_version=harness.CONTEXT_VERSION):
+    if context_version not in harness.SUPPORTED_CONTEXT_VERSIONS:
+        raise ValueError("Unsupported Agent context version")
     return {
         "model": model,
         "adapter": adapter,
         "prompt": policy.POLICY_VERSION,
-        "context": harness.CONTEXT_VERSION,
+        "context": context_version,
         "schema": harness.SCHEMA_VERSION,
         "store": False,
         "attempts": 2,

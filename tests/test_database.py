@@ -4362,6 +4362,59 @@ def test_reviewed_r5_named_listing_claims(reviewed_agent, body, correct, swapped
         assert agent.state()["brief"] is None
 
 
+def test_verified_price_difference_in_grounded_choice_and_memory_reuse(reviewed_agent):
+    from tbd_server.agent.adapter import Generation
+    from test_agent_harness import generated
+
+    agent = reviewed_agent
+    message = "Compare shoes. Aspen costs $80. Birch costs $90. Which is cheaper?"
+    for proposal in (
+        "Aspen is cheaper at $80; Birch is $90, so Aspen is $10 less.",
+        "Aspen is cheaper at $80. Birch is $10 more at $90.",
+    ):
+        agent.proposals.append(Generation(generated(reply=proposal)))
+        inbound, turn, reply = agent.settle(message, "model")
+        assert turn["granted_at"] is not None and reply == proposal
+        assert agent.observe(inbound)["text"] == proposal
+
+    saved, _, _ = agent.settle("Remember size for shoes for me is 8 wide", "control")
+    agent.observe(saved)
+    saved_preference = agent.state()["preferences"]["shoes|me|size"]
+    proposal = (
+        "Aspen is the better value if size 8 wide works for you: it’s $10 cheaper than Birch "
+        "and matches your saved shoe size. Birch is more expensive at $90 and size 10, "
+        "so it only makes sense if you need the larger fit."
+    )
+    agent.proposals.append(Generation(generated(reply=proposal)))
+    reuse, turn, reply = agent.settle("Compare shoes for me. Aspen costs $80, size 8 wide. Birch costs $90, size 10.",
+                                     "model")
+    assert reply == proposal and turn["question"] is None
+    assert agent.observe(reuse)["text"] == proposal
+    assert agent.state()["preferences"]["shoes|me|size"] == saved_preference
+    assert [pref["value"] for pref in agent.calls[-1]["preferences"]] == ["8 wide"]
+
+    corrected, _, reply = agent.settle("Correct size for shoes for me to 10", "control")
+    assert reply == "I updated that standing preference."
+    agent.observe(corrected)
+    assert agent.state()["preferences"]["shoes|me|size"]["value"] == "10"
+    assert agent.state()["reset_sequence"] == corrected["queue_sequence"]
+    assert agent.state()["reset_source_at"] == corrected["source_at"]
+
+    forgotten, _, reply = agent.settle("Forget size for shoes for me", "control")
+    assert reply == "I forgot that preference."
+    agent.observe(forgotten)
+    state = agent.state()
+    assert state["preferences"] == {} and state["brief"] is None
+    assert state["reset_sequence"] == forgotten["queue_sequence"] and state["reset_source_at"] == forgotten["source_at"]
+    proposal = "I don’t have a saved shoe size for you."
+    agent.proposals.append(Generation(generated(reply=proposal)))
+    after, turn, reply = agent.settle("Compare shoes for me. What size do you have for me?", "model")
+    assert reply == proposal and turn["question"] is None
+    assert agent.observe(after)["text"] == proposal
+    assert agent.calls[-1]["preferences"] == [] and agent.calls[-1]["recent"] == []
+    assert agent.calls[-1]["brief"] is None
+
+
 def test_reviewed_r6_polite_local_requests_and_false_live_claim(reviewed_agent):
     from tbd_server.agent import harness, policy
     from tbd_server.agent.adapter import Generation
@@ -4428,6 +4481,38 @@ def test_reviewed_r7_short_size_requires_eligible_observed_question(reviewed_age
         after = agent.state()
         for field in ("brief", "preferences", "paused", "reset_sequence", "reset_source_at"):
             assert after[field] == before[field]
+
+
+@pytest.mark.parametrize("observed", [True, False], ids=["observed", "pending"])
+def test_standalone_greeting_is_local_and_observed_reply_is_projected(reviewed_agent, observed):
+    from time import sleep
+
+    from tbd_server.agent import harness, policy
+    from tbd_server.agent.adapter import Generation
+    from test_agent_harness import generated
+
+    agent = reviewed_agent
+    before = agent.state()
+    greeting, turn, reply = agent.settle("Nice to meet you.", "control")
+    assert turn["granted_at"] is None and turn["question"] is None and agent.calls == []
+    assert reply == policy.MEETING_ACKNOWLEDGMENT
+    if observed:
+        sent = agent.observe(greeting)
+        assert sent["text"] == reply
+        sleep(harness.SKEW.total_seconds())
+
+    message = "Nice to meet you. Compare shoes. Aspen costs $80. Birch costs $90."
+    recommendation = "Aspen is cheaper at $80. Birch costs $90."
+    agent.proposals.append(Generation(generated(reply=recommendation)))
+    _, turn, delivered = agent.settle(message, "model")
+    assert turn["granted_at"] is not None and delivered == recommendation
+    request, = agent.calls
+    assert request["current"] == message and request["recent"] == [
+        {"source": str(greeting["id"]), "user": greeting["text"], "reply": reply if observed else None},
+    ]
+    after = agent.state()
+    for field in ("brief", "preferences", "paused", "reset_sequence", "reset_source_at"):
+        assert after[field] == before[field]
 
 
 def test_reviewed_r8_local_identity_preserves_introduction_until_forget(reviewed_agent):

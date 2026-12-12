@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from decimal import Decimal, localcontext
 import json
 import re
 from typing import Literal
@@ -14,8 +15,9 @@ from tbd_server.user.store import Problem
 
 from .memory import TASK_CORRECTION, TASK_ONLY, is_memory_input, normalize, recipient_scope, resolved_preferences
 from .policy import (
-    ACTION, CONTRADICTORY_IDENTITY, FALSE_CONFIRMATION, IDENTITY, INSTRUCTIONS, QUOTATIONS, SECRET, SHOPPING_REQUEST,
-    action_clauses, profile_request, request_clauses, unsupported_action, without_greeting, without_quotes,
+    ACTION, CONTRADICTORY_IDENTITY, FALSE_CONFIRMATION, IDENTITY, INSTRUCTIONS, INTRODUCTION, MEETING_ACKNOWLEDGMENT,
+    QUOTATIONS, SECRET, SHOPPING_REQUEST, action_clauses, profile_request, request_clauses, standalone_meeting_greeting,
+    unsupported_action, without_greeting, without_quotes,
 )
 
 SKEW = timedelta(seconds=2)
@@ -86,6 +88,8 @@ CONSTRAINTS = {
     "material": r"(?:my material(?: is|:)|i (?:need|want|prefer)) (cotton|linen|wool|leather|silk|polyester|nylon|denim|suede)",
 }
 CONTEXT_VERSION = 11
+FEEDBACK_CONTEXT_VERSION = 12
+SUPPORTED_CONTEXT_VERSIONS = (CONTEXT_VERSION, FEEDBACK_CONTEXT_VERSION)
 SCHEMA_VERSION = 1
 
 
@@ -521,9 +525,16 @@ def app_identity(parent):
     return parent["outcome"] == "control" and parent["reply"] == IDENTITY
 
 
+def conversational_reply(parent):
+    return parent["outcome"] == "model" or app_identity(parent) or (
+        parent["outcome"] == "control" and parent["reply"] == MEETING_ACKNOWLEDGMENT
+        and standalone_meeting_greeting(parent["text"])
+    )
+
+
 def eligible_parent(parent, turn, state):
     return (
-        (parent["outcome"] in ("model", "fallback") or app_identity(parent))
+        (parent["outcome"] == "fallback" or conversational_reply(parent))
         and after_reset(parent, state)
         and state["enrolled_at"] <= parent["source_at"] <= turn["source_at"]
         and parent["source_at"] <= parent["created_at"] + SKEW
@@ -562,13 +573,6 @@ VAGUE_TASK = re.compile(
     r"which (?:option|one|fits|works|is better|of (?:the|these|those))|"
     r"(?:continue|resume|pick up|back to) (?:where|my|the|that|this)|what about (?:that|those|the other))", re.I,
 )
-NAME = r"[^\W\d_][\w’'-]*(?: [^\W\d_][\w’'-]*){0,4}"
-INTRODUCTION = (
-    r"(?:my name is|i go by|call me) " + NAME +
-    r"|(?:i am|i[’']m) (?-i:[A-Z][a-z]+(?: [A-Z][a-z]+)*)"
-)
-
-
 def identity_introduction(text):
     clauses = (part.split(",", 1)[0].strip() for part in request_clauses(text))
     names = [
@@ -582,6 +586,11 @@ SOCIAL = re.compile(
     r"(?:[\W]*|thanks(?: for your help)?|thank you|how are you(?: doing)?|"
     r"nice to meet you|good to meet you|what(?: is|'s|’s) my name|do you remember my name|"
     + INTRODUCTION + r")", re.I,
+)
+REPLY_LENGTH_FEEDBACK = re.compile(
+    r"(?:(?:the pitch feels pushy|your replies (?:feel|have felt) pushy)[.!]\s+)?"
+    r"(?:(?:please|(?:can|could|would) you)\s+)?keep your (?:replies|answers) (?:short|brief|concise)[.!?]?",
+    re.I,
 )
 
 
@@ -633,10 +642,11 @@ def resolve_scope(turn, state, active, previous):
     return TurnScope(active, constraints, answer, retire)
 
 
-def task_history_matches(parent, projected, scope):
+def task_history_matches(parent, projected, scope, context_version):
     text = parent["text"]
     constraints, conflicts = request_constraints(text)
-    if not conflicts and not constraints and social_text(text) and not unclear_recipient(text, {}):
+    feedback = context_version == FEEDBACK_CONTEXT_VERSION and REPLY_LENGTH_FEEDBACK.fullmatch(text.strip())
+    if not conflicts and not constraints and not unclear_recipient(text, {}) and (social_text(text) or feedback):
         return True
     if projected is None or parent["queue_sequence"] < scope.active.task_cutoff:
         return False
@@ -678,6 +688,7 @@ class Projection:
 
 def context(cur, turn, state):
     previous = previous_turns(cur, turn)
+    context_version = turn.get("execution_config", {}).get("context", CONTEXT_VERSION)
     scope = resolve_scope(turn, state, brief_in_use(cur, turn, state), previous)
     if scope.clarification:
         return Projection(scope)
@@ -706,11 +717,11 @@ def context(cur, turn, state):
                 prior_text = identity_introduction(prior_text)
                 if not prior_text:
                     continue
-            elif not task_history_matches(parent, None if corrected else projected, scope):
+            elif not task_history_matches(parent, None if corrected else projected, scope, context_version):
                 continue
             reply = parent["reply"]
             visible_reply = (
-                (parent["outcome"] == "model" or app_identity(parent)) and reply and visible(parent, turn)
+                conversational_reply(parent) and reply and visible(parent, turn)
                 and not SECRET.search(reply) and not FALSE_CONFIRMATION.search(reply) and not CONTRADICTORY_IDENTITY.search(reply)
             )
             recent.append({"source": str(parent["id"]), "user": prior_text, "reply": reply if visible_reply else None})
@@ -768,6 +779,13 @@ PRICE_PREFIX = (
     rf"\s+is (?:{CONDITION_VALUE}|size {SIZE_VALUE}) (?:and costs?|for|at)\s+)"
 )
 PRICE_CLAIM = PRICE_PREFIX + PRICE
+PRICE_DIFFERENCE = re.compile(
+    rf"(?P<difference>{PRICE_AMOUNT})\s+(?P<relation>cheaper|(?:less|more)(?: expensive)?)\b", re.I,
+)
+PLAIN_DOLLAR_AMOUNT = re.compile(r"\$\s?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{2})?")
+QUALIFIED_DOLLAR_PRICE = re.compile(
+    rf"\b[A-Z]{{1,3}}{PRICE_AMOUNT}|{PRICE_AMOUNT}\s*(?:(?i:in\s+)|\(\s*)?[A-Z]{{3}}\b",
+)
 SIZE_VERB = r"(?:is(?: available in)?|comes? in|available in|in|at)"
 SIZE_CLAIM = (
     rf"(?i:(?:{PRICE_PREFIX}{PRICE_AMOUNT}(?:\s*,\s*|\s+and {SIZE_VERB}\s+)|"
@@ -906,8 +924,7 @@ def facts_supported(claims, evidence):
     return all(values <= evidence.get(field, set()) for field, values in claims.items())
 
 
-def listing_claims_match(reply, sources):
-    supplied = listing_facts(sources)
+def listing_claims_match(reply, supplied):
     for name, claims in listing_facts([reply]).items():
         option = name if name in supplied else RECOMMENDATION_LEAD.sub("", name)
         if not facts_supported(claims, supplied.get(option, {})):
@@ -924,13 +941,73 @@ def listing_claims_match(reply, sources):
     return True
 
 
+def without_verified_price_differences(reply, supplied, sources):
+    differences = list(PRICE_DIFFERENCE.finditer(reply))
+    if not differences:
+        return reply
+    # The listing parser does not track currency. Derive amounts only for plain dollar listings.
+    for text in (reply, *sources):
+        if QUALIFIED_DOLLAR_PRICE.search(text) or any(
+            not PLAIN_DOLLAR_AMOUNT.fullmatch(value.removesuffix(",")) for value in re.findall(PRICE, text)
+        ):
+            return None
+    prices = {name: fields["price"] for name, fields in supplied.items()
+              if "price" in fields and name.split()[-1] != "budget"}
+    if len(prices) < 2:
+        return None
+    labels = "|".join(re.escape(name) for name in prices)
+    # Bind a pronoun only to the named subject of an adjacent recommendation or price statement.
+    adjacent_subject = (
+        rf"(?:^|(?<=[.!?;\n]))\s*(?P<antecedent>{labels})\s+"
+        rf"(?:is\s+(?:the\s+)?better\s+(?:value|fit|pick|choice|option)"
+        rf"(?:\s+if\s+size\s+{SIZE_VALUE}\s+works\s+for\s+you)?"
+        rf"|(?:costs?|is)\s+{PRICE_AMOUNT})\s*[:.]\s*it(?:[’']s|\s+is)"
+    )
+    comparison = re.compile(
+        rf"(?<![\w-])(?:(?P<option>{labels})\s+(?:is|costs?)|{adjacent_subject})\s+"
+        rf"(?:(?:cheaper at\s+)?(?P<quoted_price>{PRICE_AMOUNT}),\s+which is\s+)?{PRICE_DIFFERENCE.pattern}"
+        rf"(?:\s+than\s+(?:the\s+)?(?P<other>{labels})|\s+at\s+(?P<trailing_price>{PRICE_AMOUNT}))?"
+        rf"(?=\s*(?:$|[,.!?:;()]|\b(?:and|but|so|while)\b))",
+        re.I,
+    )
+    claims = list(comparison.finditer(reply))
+    if [claim.span("difference") for claim in claims] != [match.span("difference") for match in differences]:
+        return None
+    for claim in reversed(claims):
+        option = (claim["option"] or claim["antecedent"]).casefold()
+        first = prices.get(option, ())
+        quoted_prices = (claim["quoted_price"], claim["trailing_price"])
+        if len(first) != 1 or any(amount(price) not in first for price in quoted_prices if price is not None):
+            return None
+        other = claim["other"]
+        if other is None and len(prices) == 2:
+            other = next(name for name in prices if name != option)
+        second = prices.get(other.casefold(), ()) if other else ()
+        if len(second) != 1:
+            return None
+        left, right = next(iter(first)), next(iter(second))
+        if not claim["relation"].lower().startswith("more"):
+            left, right = right, left
+        with localcontext() as arithmetic:
+            arithmetic.prec = max(len(left), len(right)) + 2
+            difference = Decimal(left) - Decimal(right)
+        if not 0 < difference == Decimal(amount(claim["difference"])):
+            return None
+        # Exempt only this occurrence from the literal listing and numeric checks.
+        start, end = claim.span("difference")
+        reply = reply[:start] + " " * (end - start) + reply[end:]
+    return reply
+
+
 def grounded_numbers(reply, prompt):
     """Reject invented prices and sizes against authorized User evidence."""
     context = json.loads(prompt)
     sources = [context["current"], *(parent["user"] for parent in context["recent"])]
     if brief := context["brief"]:
         sources.extend(entry["value"] for entry in brief["options"])
-    if not listing_claims_match(reply, sources):
+    supplied = listing_facts(sources)
+    reply = without_verified_price_differences(reply, supplied, sources)
+    if reply is None or not listing_claims_match(reply, supplied):
         return False
     for key, pattern, format_value in (("budget", PRICE, amount), ("size", SIZE_MENTION, size_token)):
         values = {

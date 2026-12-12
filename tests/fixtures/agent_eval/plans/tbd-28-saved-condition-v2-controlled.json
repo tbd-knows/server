@@ -1,0 +1,64 @@
+{
+  "version": 2,
+  "hypothesis": "An explicitly authorized shoe brief supplies both options and the saved new-condition preference at return.",
+  "purpose": "qualification",
+  "driver_sha256": "385b90cb4007264cee2631174cafb6a5f72a72cf5d645709ff0f46cd30689f6c",
+  "collection": "tests/fixtures/agent_eval/saved-condition-v2.json",
+  "collection_sha256": "f624e4ef87ada2aa75306fc0a664d642bd7b0870b1fc7659ff5616f7692e8421",
+  "cases": [
+    "condition-preference"
+  ],
+  "repeats": 2,
+  "max_seconds": 600,
+  "reference": {
+    "revision": "f1e36740894928151aee2f5f07a21619ee6a45a9",
+    "instructions_sha256": "35d206e2212861b899f2980dbb56fd997875da49b3127794e63a1704cfb6357e",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 23,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "candidate": {
+    "revision": "c9409c32c77b60f672b726a2415ef4e5867aac38",
+    "instructions_sha256": "3494a46bb9ceb61bb1ce78d7b6ba6425a0f056c3a8069ade3addfd7be37ff224",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 29,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "judge_model": "controlled-v2",
+  "targets": [],
+  "rule": {
+    "minimum_wins": 0,
+    "maximum_losses": 0,
+    "minimum_useful": 1,
+    "maximum_fallbacks": 0,
+    "max_trial_ms": 5500,
+    "max_agent_microusd_per_useful": 6000,
+    "minimum_target_net_wins": 1
+  }
+}

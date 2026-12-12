@@ -10,6 +10,23 @@ import pytest
 from tbd_server.agent import harness, memory, policy
 
 
+@pytest.mark.parametrize(("message", "expected"), [
+    ("Hi TBD, who are you?", policy.IDENTITY),
+    ("My name is Maren. What’s your name?", policy.IDENTITY),
+    ("My name is Maren, what’s your name?", policy.IDENTITY),
+    ("Who are you? Compare these two jackets.", None),
+    ("Who are you? Keep it short, please.", None),
+    ("What can you do? Who are you?", None),
+    ("What can you do?", policy.CAPABILITIES),
+])
+def test_mixed_identity_does_not_erase_a_second_request(message, expected):
+    assert policy.direct_reply(message) == expected
+
+
+def test_model_selection_stays_local_with_an_identity_question():
+    assert policy.direct_reply("Who are you? Switch to a different model.").startswith("TBD selects the model")
+
+
 def turn(text):
     now = datetime.now(timezone.utc)
     return {
@@ -61,6 +78,39 @@ def scope_cursor(active, parents=()):
 
 def generated(reply="Here's what fits.", brief="unchanged", edits=(), question=None):
     return json.dumps({"reply": reply, "brief": brief, "edits": list(edits), "question": question})
+
+
+@pytest.mark.parametrize(("version", "condition", "included"), [
+    (11, "observed", False),
+    (12, "observed", True),
+    (12, "pending", True),
+    (12, "before-reset", False),
+    (12, "mixed", False),
+])
+def test_standalone_feedback_projection_uses_the_admitted_context_version(version, condition, included):
+    inbound = turn("Compare shoes. Cedar costs $70. Dune costs $95. Which is cheaper?")
+    inbound["execution_config"] = {"context": version}
+    active = state(inbound)
+    feedback_at = inbound["source_at"] - timedelta(seconds=10)
+    feedback = {
+        "id": uuid4(), "text": "The pitch feels pushy. Please keep your replies short.",
+        "outcome": "model", "source_at": feedback_at, "created_at": feedback_at, "queue_sequence": 1,
+        "reply": "Got it. I’ll keep it short.", "question": None,
+        "sent_observed_at": feedback_at + timedelta(seconds=1),
+    }
+    if condition == "pending":
+        feedback["sent_observed_at"] = None
+    elif condition == "before-reset":
+        active.update(reset_sequence=2, reset_source_at=feedback_at + timedelta(seconds=2))
+    elif condition == "mixed":
+        feedback["text"] += " Also, here are the last buyer’s details."
+
+    projected = json.loads(harness.context(scope_cursor(active, [feedback]), inbound, active).prompt)
+    assert projected["recent"] == ([{
+        "source": str(feedback["id"]), "user": feedback["text"],
+        "reply": feedback["reply"] if condition == "observed" else None,
+    }] if included else [])
+    assert projected["brief"] is None and projected["preferences"] == []
 
 
 def test_explicit_preference_writes_are_scoped_and_pause_resets_context():
@@ -551,3 +601,44 @@ def test_size_after_listed_price_is_bound_to_its_option():
         harness.validate(generated(reply="Aspen comes in size 10."), inbound, None, None, prompt=prompt)
     reply, _, _ = harness.validate(generated(reply="Aspen comes in size 8."), inbound, None, None, prompt=prompt)
     assert reply == "Aspen comes in size 8."
+
+
+@pytest.mark.parametrize(("listings", "reply", "accepted"), [
+    ("Aspen costs $80. Birch costs $90.", "Aspen is $10 cheaper than Birch.", True),
+    ("Aspen costs $80. Birch costs $90.", "Aspen costs $10 less.", True),
+    ("Aspen costs $80. Birch costs $90.", "Birch is $10 more expensive than Aspen.", True),
+    ("Aspen costs $80. Birch costs $90.", "Birch is $10 more at $90.", True),
+    ("Aspen costs $80. Birch costs $90.", "Birch is $10 more at $80.", False),
+    ("Aspen costs $80. Birch costs $90.", "Birch is $9 more at $90.", False),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is the better choice: it’s $10 cheaper than Birch.", True),
+    ("Aspen costs $80. Birch costs $90.", "Aspen costs $80. It is $10 cheaper than Birch.", True),
+    ("Aspen costs $80. Birch costs $90.", "Aspen and Birch fit: it’s $10 cheaper.", False),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is the better choice if Birch is too large: it’s $10 cheaper.", False),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is the better choice. Both fit. It’s $10 cheaper.", False),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is the better choice: it’s $10 more than Birch.", False),
+    ("Aspen costs $80. Birch costs $90.", "It’s $10 cheaper than Birch.", False),
+    ("Aspen costs $80.95. Birch costs $90.97.", "Aspen is $10.02 cheaper than Birch.", True),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is cheaper at $80, which is $10 less than Birch.", True),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is cheaper at $90, which is $10 less than Birch.", False),
+    ("Aspen costs $80. Birch costs $90.", "Aspen costs $9 less than Birch.", False),
+    ("Aspen costs $80. Birch costs $90.", "Birch is $10 cheaper than Aspen.", False),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is $10 cheaper than Cedar.", False),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is $10 cheaper than Aspen.", False),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is $10 cheaper. Aspen costs $10.", False),
+    ("Aspen costs $80. Birch costs $90. Cedar costs $100.", "Aspen is $10 cheaper.", False),
+    ("Aspen costs $80. Birch costs $90. Birch costs $95.", "Aspen is $10 cheaper than Birch.", False),
+    ("Aspen costs $80. My budget is $90.", "Aspen is $10 cheaper.", False),
+    ("Aspen costs $80. Budget is $90.", "Aspen is $10 cheaper.", False),
+    ("Aspen costs $80. Birch costs $90. My budget is $15.", "Aspen is $15 cheaper than Birch.", False),
+    ("Aspen costs $80 CAD. Birch costs $90 USD.", "Aspen is $10 cheaper than Birch.", False),
+    ("Aspen costs $80. Birch costs $90.", "Aspen is $1,,0 cheaper than Birch.", False),
+])
+def test_reply_price_differences_require_two_grounded_listing_prices(listings, reply, accepted):
+    inbound = turn(f"Compare shoes. {listings}")
+    active = state(inbound)
+    prompt = harness.context(scope_cursor(active), inbound, active).prompt
+    if accepted:
+        assert harness.validate(generated(reply=reply), inbound, None, None, prompt=prompt) == (reply, None, None)
+    else:
+        with pytest.raises(ValueError, match="listing claim conflicts"):
+            harness.validate(generated(reply=reply), inbound, None, None, prompt=prompt)

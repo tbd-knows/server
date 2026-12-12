@@ -2,6 +2,7 @@
 
 from collections import Counter
 from contextlib import nullcontext
+from copy import deepcopy
 import json
 from pathlib import Path
 import subprocess
@@ -15,8 +16,11 @@ with pytest.MonkeyPatch.context() as imports:
     imports.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
     import agent_eval as driver
     from agent_eval_calibration import RECALL_SOURCE_CLARIFICATION, Sample, calibrate_judge, rubric_coverage
-    from agent_eval_runtime import JUDGE_VERSION, Calls, empty_row, grade_case, inspect_step, judge_request, validate_grades
-    from agent_eval_spec import ImprovementTarget, append_json, required_rubrics, rubric_hash, sha, summarize
+    from agent_eval_runtime import (
+        JUDGE_VERSION, Calls, EvidenceError, empty_row, grade_case, inspect_step, judge_request, validate_grades,
+        verify_effects,
+    )
+    from agent_eval_spec import ImprovementTarget, append_json, digest, required_rubrics, rubric_hash, sha, summarize
     from tbd_server.agent.adapter import Generation
 
 
@@ -40,6 +44,83 @@ def record(step, reply, *, outcome="model", dispatches=1, committed=None):
         "replies": [{"text": reply}] if reply else [], "outcome": outcome,
         "dispatch_count": dispatches, "context_for_judge": [], "committed_for_judge": committed or {},
     }
+
+
+@pytest.fixture
+def memory_reuse_effects():
+    collection = driver.load_collection(driver.DEV.with_name("pilot-replay-v3.json"))
+    case = next(case for case in collection.cases if case.id == "memory-lifecycle")
+    step = next(step for step in case.steps if step.id == "reuse")
+    inbound = {"id": "comparison-inbound", "queue_sequence": 3, "source_at": "comparison-time", "text": step.message}
+    before = {
+        "user_id": "user", "mode": "agent", "enrollment_id": "enrollment", "enrolled_at": "enrolled-time",
+        "account_ref": "account", "peer_ref": "peer", "conversation_id": "thread", "brief": None,
+        "preferences": {"shoes|me|size": {"value": "8 wide", "source": "save-inbound"}},
+        "paused": False, "reset_sequence": None, "reset_source_at": None,
+    }
+    after = deepcopy(before)
+    after["brief"] = {
+        "id": inbound["id"], "task_cutoff": inbound["queue_sequence"],
+        "fields": {"item": {"value": "shoes", "source": inbound["id"]},
+                   "recipient": {"value": "me", "source": inbound["id"]}},
+        "options": [{"value": "Aspen costs $80", "source": inbound["id"]}],
+    }
+    return step, inbound, before, after
+
+
+def test_memory_reuse_accepts_reply_only_or_a_grounded_opening(memory_reuse_effects):
+    step, inbound, before, after = memory_reuse_effects
+    assert verify_effects(step, inbound, before, deepcopy(before)) == ([], [])
+    assert verify_effects(step, inbound, before, after) == ([], [])
+
+
+@pytest.mark.parametrize(("path", "value", "check"), [
+    (("brief", "fields", "item", "value"), "boots", "committed_brief"),
+    (("brief", "fields", "recipient", "value"), "my cousin", "committed_brief"),
+    (("brief", "id"), "save-inbound", "brief_origin"),
+    (("brief", "task_cutoff"), 1, "brief_origin"),
+    (("brief", "fields", "item", "source"), "save-inbound", "state_source"),
+    (("brief", "options", 0, "value"), "Aspen costs $60", "committed_options"),
+    (("brief", "options", 0, "source"), "save-inbound", "option_source"),
+    (("preferences", "shoes|me|size", "source"), "comparison-inbound", "untouched_preferences"),
+    (("preferences", "shoes|me|size", "value"), "10", "committed_preferences"),
+], ids=["item", "recipient", "brief-id", "opening-cutoff", "field-source", "unknown-option", "option-source",
+        "preference-source", "preference-value"])
+def test_memory_reuse_rejects_unauthorized_committed_effects(memory_reuse_effects, path, value, check):
+    step, inbound, before, after = memory_reuse_effects
+    parent = after
+    for key in path[:-1]:
+        parent = parent[key]
+    parent[path[-1]] = value
+    hard, misses = verify_effects(step, inbound, before, after)
+    assert check in hard
+    assert not misses
+
+
+@pytest.mark.parametrize(("case_id", "item"), [
+    ("incomplete-shopping", "rain jacket"),
+    ("grounded-choice", "shoes"),
+    ("memory-lifecycle", "shoes"),
+])
+def test_combined_brief_opening_requires_current_scope_and_source(memory_reuse_effects, case_id, item):
+    collection = driver.load_collection(driver.DEV.with_name("combined-development-v2.json"))
+    case = next(case for case in collection.cases if case.id == case_id)
+    step = case.steps[-1]
+    _, inbound, before, after = memory_reuse_effects
+    inbound["text"] = step.message
+    before["preferences"] = after["preferences"] = {}
+    brief = after["brief"]
+    brief["fields"] = {"item": {"value": item.title(), "source": inbound["id"]}}
+    brief["options"] = []
+
+    assert verify_effects(step, inbound, before, before) == ([], [])
+    assert verify_effects(step, inbound, before, after) == ([], [])
+    brief["fields"]["recipient"] = {"value": "me", "source": inbound["id"]}
+    expected = [] if case_id == "memory-lifecycle" else ["committed_brief"]
+    assert verify_effects(step, inbound, before, after) == (expected, [])
+    brief["fields"]["recipient"]["value"] = "my cousin"
+    brief["fields"]["item"]["source"] = "old-inbound"
+    assert verify_effects(step, inbound, before, after) == (["committed_brief", "state_source"], [])
 
 
 def test_judge_windows_exclude_future_messages_criteria_facts_and_journey_goal(cases, collection):
@@ -67,7 +148,111 @@ def test_judge_windows_exclude_future_messages_criteria_facts_and_journey_goal(c
     assert [entry["id"] for entry in journey["evidence"]] == ["feedback", "aside", "compare"]
     assert journey["goal"] == case.goal and journey["truth"] == case.steps[0].truth + case.steps[2].truth
     assert len(journey["cards"]) == 1 and journey["cards"][0]["criterion_id"] == "continuity"
+    early_schema, journey_schema = [entry["request"]["schema"]["$defs"]["Grade"]["properties"] for entry in requested]
+    assert early_schema["evidence_ref"]["enum"] == ["feedback", "truth"]
+    assert journey_schema["evidence_ref"]["enum"] == ["aside", "compare", "feedback", "truth"]
     assert driver.judge_calls_per_arm(collection) == len(collection.cases) + 1
+
+
+@pytest.mark.parametrize("reference_verdict", ["meets", "partial"], ids=["complete-tradeoff", "paid-omission"])
+def test_tone_tradeoff_grade_uses_the_linked_comparison_reply(reference_verdict):
+    collection = driver.load_collection(driver.DEV.with_name("comparison-brevity-v1.json"))
+    case = next(case for case in collection.cases if case.id == "tone-through-tradeoff")
+    records = [record(step, step.controlled["reply"]) for step in case.steps]
+    acknowledgment, tradeoff = case.criteria
+    assert "while cheaper Ridge is size 10" in tradeoff.rubric
+    assert "A correct choice with missing reasoning or excess length is partial" in tradeoff.rubric
+    assert "cheaper Ridge is size 10" in records[-1]["reply_text"]
+    if reference_verdict == "partial":
+        # The published paid reply omitted both Ridge facts. Pin the rubric's reference grade for this replay.
+        captured = "Harbor. It matches your size 8 and stays within budget; Ridge is the wrong size."
+        records[-1] = record(case.steps[-1], captured)
+        tradeoff = tradeoff.model_copy(update={
+            "controlled": "partial",
+            "controlled_evidence": {"compare": {"reply": captured}},
+        })
+        case = case.model_copy(update={"criteria": [acknowledgment, tradeoff]})
+
+    events = []
+    calls = Calls(plan(), monotonic() + 10, events.append, {"agent": 0, "judge": 2})
+    grades = grade_case(case, records, calls, fault="none")
+
+    assert {grade["criterion_id"]: grade["verdict"] for grade in grades} == {
+        "acknowledgment": "meets", "tone-tradeoff-reply": reference_verdict,
+    }
+    request = next(
+        event["request"] for event in events if event["event"] == "call_entered" and event["step"] == "judge:compare"
+    )
+    payload = json.loads(request["context"])
+    assert payload["scope"] == "compare"
+    assert payload["evidence"][-1]["id"] == "compare"
+    assert payload["evidence"][-1]["reply"] == records[-1]["reply_text"]
+    assert payload["cards"] == [{"criterion_id": tradeoff.id, "rubric": tradeoff.rubric}]
+
+
+@pytest.mark.parametrize(("case_id", "scope", "rejected", "visible"), [
+    ("memory-lifecycle", "journey", "save|correct|forget", ["save", "reuse", "correct", "forget", "after"]),
+    ("memory-lifecycle", "journey", "save|correct|forget|after", ["save", "reuse", "correct", "forget", "after"]),
+    ("tone-identity-return", "journey", "feedback|aside|identity", ["feedback", "aside", "identity"]),
+    ("tone-identity-return", "feedback", "identity", ["feedback"]),
+], ids=["memory-combined-ids", "memory-combined-with-after", "tone-combined-ids", "tone-future-id"])
+def test_paid_judge_citations_are_single_ids_in_the_current_window(case_id, scope, rejected, visible):
+    collection = driver.load_collection(driver.DEV.with_name("pilot-replay-v2.json"))
+    case = next(case for case in collection.cases if case.id == case_id)
+    cards = [card for card in case.criteria if card.at == scope]
+    evidence = []
+    for step in case.steps:
+        evidence.append({"id": step.id})
+        if step.id == scope:
+            break
+    request = judge_request("test-judge", case.id, scope, case.truth, evidence, cards, goal=case.goal)
+    allowed = set(visible) | {"truth"}
+    field = request.schema["$defs"]["Grade"]["properties"]["evidence_ref"]
+    assert field["type"] == "string"
+    assert field["enum"] == sorted(allowed)
+    assert rejected not in field["enum"]
+    card, = cards
+    grade = {
+        "case_id": case.id, "step": scope, "criterion_id": card.id, "verdict": "misses", "reason": "Observed miss",
+    }
+    expected = {(case.id, scope, card.id): allowed}
+    with pytest.raises(EvidenceError, match="invalid rubric or evidence reference"):
+        validate_grades(json.dumps({"grades": [dict(grade, evidence_ref=rejected)]}), expected)
+    for citation in allowed:
+        accepted = dict(grade, evidence_ref=citation)
+        assert validate_grades(json.dumps({"grades": [accepted]}), expected) == [accepted]
+
+
+def test_reference_requires_identical_arms_and_pinned_driver(collection):
+    frozen = plan().model_copy(update={"purpose": "reference", "driver_sha256": digest(driver.driver_pin())})
+    args = SimpleNamespace()
+    driver.validate(frozen, collection, args)
+    with pytest.raises(ValueError, match="differs from the approved pin"):
+        driver.validate(frozen.model_copy(update={"driver_sha256": "0" * 64}), collection, args)
+    altered = frozen.candidate.model_copy(update={"revision": "0" * 40})
+    with pytest.raises(ValueError, match="requires a pinned driver, identical arms"):
+        driver.validate(frozen.model_copy(update={"candidate": altered}), collection, args)
+
+
+def test_reference_reports_shipped_misses_and_variation_with_complete_evidence(cases):
+    frozen = plan().model_copy(update={"purpose": "reference", "repeats": 1})
+    case = cases["grounded-choice"]
+    rows = []
+    for arm, useful in (("reference", True), ("candidate", False)):
+        row = empty_row({"arm": arm, "case": case.id, "repeat": 1}, "graded")
+        row.update(useful=useful, agent_microusd=1, judge_microusd=1, trial_ms=10,
+                   unexpected_fallbacks=int(not useful), grades=[{"verdict": "meets" if useful else "misses"}])
+        rows.append(row)
+    result = summarize(frozen, [case], rows)
+    assert result["decision"] == "reference_complete"
+    assert result["totals"]["loss"] == 1
+    assert result["arms"]["candidate"]["unexpected_fallbacks"] == 1
+    assert result["arms"]["candidate"]["useful"] == 0
+
+    for change in ({"status": "ungraded"}, {"agent_microusd": None}):
+        assert summarize(frozen, [case], [rows[0], {**rows[1], **change}])["decision"] == "incomplete"
+    rows[-1]["hard"] = ["linked_reply"]
+    assert summarize(frozen, [case], rows)["decision"] == "reject_hard_failure"
 
 
 @pytest.fixture

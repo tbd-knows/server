@@ -1,0 +1,86 @@
+{
+  "version": 2,
+  "hypothesis": "Naming the fit and budget facts explicitly improves complete Harbor/Ridge replies at the same length limits",
+  "purpose": "screening",
+  "driver_sha256": "385b90cb4007264cee2631174cafb6a5f72a72cf5d645709ff0f46cd30689f6c",
+  "collection": "tests/fixtures/agent_eval/tone-feedback-projection-v1.json",
+  "collection_sha256": "32f2ecde1871fe228dd08d9531de9cfbd200dbeb1b13e434709d9a6a450d4056",
+  "cases": [
+    "tone-through-tradeoff"
+  ],
+  "repeats": 2,
+  "max_seconds": 600,
+  "reference": {
+    "revision": "8470487916dea2a483bb5515b7c82d895bfd2a96",
+    "instructions_sha256": "e164663a7c2777c09296c04056f5d235ecb8b72269646ef1f4e3fbd3421877e4",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 26,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "candidate": {
+    "revision": "65b6933315e01147847d2e207a74bf4b590f1e57",
+    "instructions_sha256": "494f5d8723977ab222fc49f6b8c8cd17acf22fdd71c2e44bc8b77413d18a3402",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 27,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "paid": {
+    "approval": "TBD-28-tone-fit-price-v1",
+    "agent": {
+      "calls": 16,
+      "input_tokens_per_call": 6500,
+      "input_microusd_per_million": 750000,
+      "output_microusd_per_million": 4500000,
+      "cap_microusd": 164400
+    },
+    "judge": {
+      "calls": 8,
+      "input_tokens_per_call": 7000,
+      "input_microusd_per_million": 2500000,
+      "output_microusd_per_million": 15000000,
+      "cap_microusd": 332000
+    }
+  },
+  "judge_model": "gpt-5.4-2026-03-05",
+  "targets": [
+    {
+      "case": "tone-through-tradeoff",
+      "criterion": "tone-tradeoff-reply"
+    }
+  ],
+  "rule": {
+    "minimum_wins": 1,
+    "maximum_losses": 0,
+    "minimum_useful": 1,
+    "maximum_fallbacks": 0,
+    "max_trial_ms": 5500,
+    "max_agent_microusd_per_useful": 6000,
+    "minimum_target_net_wins": 1
+  }
+}
