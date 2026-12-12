@@ -956,15 +956,18 @@ def without_verified_price_differences(reply, supplied, sources):
     if len(prices) < 2:
         return None
     labels = "|".join(re.escape(name) for name in prices)
-    # Bind a pronoun only to the named subject of an adjacent recommendation or price statement.
-    adjacent_subject = (
-        rf"(?:^|(?<=[.!?;\n]))\s*(?P<antecedent>{labels})\s+"
-        rf"(?:is\s+(?:the\s+)?better\s+(?:value|fit|pick|choice|option)"
-        rf"(?:\s+if\s+size\s+{SIZE_VALUE}\s+works\s+for\s+you)?"
-        rf"|(?:costs?|is)\s+{PRICE_AMOUNT})\s*[:.]\s*it(?:[’']s|\s+is)"
+    recommendation = r"is\s+(?:the\s+)?better\s+(?:value|fit|pick|choice|option)"
+    stated_price = rf"(?:costs?|is)\s+{PRICE_AMOUNT}"
+    size_match = rf"(?:fits|matches)\s+(?:your\s+)?(?:(?:saved|preferred|required)\s+)?(?:shoe\s+)?size\s+{SIZE_VALUE}"
+    # Inherit only through a recognized predicate with a single named subject.
+    inherited_subject = (
+        rf"(?:^|(?<=[.!?;\n]))\s*(?P<antecedent>{labels})\s+(?:"
+        rf"(?:{recommendation}(?:\s+if\s+size\s+{SIZE_VALUE}\s+works\s+for\s+you)?|{stated_price})"
+        rf"\s*[:.]\s*it(?:[’']s|\s+is)"
+        rf"|(?:{recommendation}(?:\s*:\s*it\s+{size_match})?|{size_match}|{stated_price})\s+and\s+is)"
     )
     comparison = re.compile(
-        rf"(?<![\w-])(?:(?P<option>{labels})\s+(?:is|costs?)|{adjacent_subject})\s+"
+        rf"(?<![\w-])(?:(?P<option>{labels})\s+(?:is|costs?)|{inherited_subject})\s+"
         rf"(?:(?:cheaper at\s+)?(?P<quoted_price>{PRICE_AMOUNT}),\s+which is\s+)?{PRICE_DIFFERENCE.pattern}"
         rf"(?:\s+than\s+(?:the\s+)?(?P<other>{labels})|\s+at\s+(?P<trailing_price>{PRICE_AMOUNT}))?"
         rf"(?=\s*(?:$|[,.!?:;()]|\b(?:and|but|so|while)\b))",

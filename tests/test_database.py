@@ -4380,18 +4380,23 @@ def test_verified_price_difference_in_grounded_choice_and_memory_reuse(reviewed_
     saved, _, _ = agent.settle("Remember size for shoes for me is 8 wide", "control")
     agent.observe(saved)
     saved_preference = agent.state()["preferences"]["shoes|me|size"]
-    proposal = (
+    for proposal in (
         "Aspen is the better value if size 8 wide works for you: it’s $10 cheaper than Birch "
         "and matches your saved shoe size. Birch is more expensive at $90 and size 10, "
-        "so it only makes sense if you need the larger fit."
-    )
-    agent.proposals.append(Generation(generated(reply=proposal)))
-    reuse, turn, reply = agent.settle("Compare shoes for me. Aspen costs $80, size 8 wide. Birch costs $90, size 10.",
-                                     "model")
-    assert reply == proposal and turn["question"] is None
-    assert agent.observe(reuse)["text"] == proposal
-    assert agent.state()["preferences"]["shoes|me|size"] == saved_preference
-    assert [pref["value"] for pref in agent.calls[-1]["preferences"]] == ["8 wide"]
+        "so it only makes sense if you need the larger fit.",
+        "Aspen is the better pick: it matches your saved size 8 wide and is $10 cheaper than Birch. "
+        "Birch is size 10, so fit is the main uncertainty here.",
+    ):
+        agent.proposals.append(Generation(generated(reply=proposal)))
+        reuse, turn, reply = agent.settle(
+            "Compare shoes for me. Aspen costs $80, size 8 wide. Birch costs $90, size 10.", "model"
+        )
+        assert reply == proposal and turn["question"] is None
+        observed = agent.observe(reuse)
+        assert observed["text"] == proposal and observed["reply_to_message_id"] == reuse["id"]
+        assert observed["sent_observed_at"] is not None
+        assert agent.state()["preferences"]["shoes|me|size"] == saved_preference
+        assert [pref["value"] for pref in agent.calls[-1]["preferences"]] == ["8 wide"]
 
     corrected, _, reply = agent.settle("Correct size for shoes for me to 10", "control")
     assert reply == "I updated that standing preference."
