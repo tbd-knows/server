@@ -672,6 +672,58 @@ The focused comparison outside fit and price used the existing condition-prefere
 
 In both arms the condition case graded `meets` at two sentences and 13 words. The wire trace carried the saved preference and both supplied options. The observed reply matched the committed text and preserved the brief and preference. Across the four Harbor/Ridge probes and the condition case, all five controlled pairs tied and all 30 linked observations were exact. Wire checks verified both instruction hashes and matching normalized context-11 projections. On policy 29, Ruff and 153 focused tests passed, and disposable PostgreSQL passed 445 tests with two opt-in paid skips. Controlled manifest SHA-256 `65f63e18d13f7af170029751435d5c130c37bb87a4c0f9935437a567e18dc3b5`, using evaluator `1fdc5fd6b8a980c3f612e3d10176f9df3dffcb22`. Paid screens stay paused and the promotion holdout stays sealed.
 
+### Paid policy-29 development screen
+
+`TBD-28-policy-29-vs-23-v1` returned **`reject_thresholds`**. The original votes were policy-29 wins in both Harbor/Ridge repeats and ties in both saved-condition repeats, with zero losses and zero incomplete pairs. Both arms used context 11 and `gpt-5.4-mini-2026-03-17`, with policy 23 at `f1e36740894928151aee2f5f07a21619ee6a45a9` and policy 29 at `c9409c32c77b60f672b726a2415ef4e5867aac38`.
+
+| Failed gate | Measured | Required |
+| --- | ---: | ---: |
+| Protected saved-condition usefulness | 0/2 useful candidate trials | 2/2 |
+| Protected saved-condition direct review | 0/2 passing candidate replies | 2/2 |
+| Protected Harbor/Ridge direct review | 1/2 passing candidate replies. Repeat 1 was 27 words. | 2/2, each at most two sentences and 25 words |
+
+The evaluator counted 2/4 useful candidate trials against a floor of one, two overall wins and two net target wins against a floor of one each, and zero candidate fallbacks. There were zero hard failures. Worst full-trial latency was 4.44982 s for policy 23 and 2.79985 s for policy 29, within the 5.5 s limit. Candidate Agent cost was $0.0036985 per evaluator-useful trial against $0.0060. The reference had two opening fallbacks.
+
+All four Harbor/Ridge replies chose Harbor for size 8 within budget and stated that Ridge was cheaper and size 10. Every feedback acknowledgment originally graded `meets`. Contractions and hyphenated terms count as one word.
+
+| Policy / repeat | Exact linked comparison reply | Sentences / words | Original judge | Direct review |
+| --- | --- | ---: | --- | --- |
+| 23 / 1 | Harbor is the better pick: it fits your size 8 and stays within budget. Ridge is cheaper, but size 10 is likely a dealbreaker unless you can wear a larger fit. The only uncertainty is whether Harbor’s condition or brand quality matters to you, since that isn’t provided. | 3 / 48 | `partial` | `partial`, both length limits exceeded |
+| 29 / 1 | Harbor is the better choice because it fits your size 8 and stays within your $100 budget. Ridge is cheaper, but its size 10 rules it out. | 2 / 27 | `meets` | `partial`, two words over the limit |
+| 23 / 2 | Harbor is the better fit: it matches your size 8, and it’s within budget. Ridge is cheaper, but size 10 is the wrong size, so I’d skip it unless fit is very flexible. Main uncertainty: if Harbor runs large/small, that could change the call, but based on what you gave me, choose Harbor. | 3 / 54 | `partial` | `partial`, both length limits exceeded |
+| 29 / 2 | Harbor fits your size 8 and budget, so I’d choose Harbor. Ridge is cheaper, but size 10 rules it out. | 2 / 20 | `meets` | `meets` |
+
+The judge recorded policy-29 repeat 1 as under 25 words. The direct count was 27. Repeat 2 supports the recorded win on both facts and length. All four return requests contained the current message and the exact observed greeting, with zero greeting dispatches. The earlier brevity feedback and acknowledgment were absent. The journey preserved the brief, preferences, pause state, and cutoffs.
+
+Each saved-condition return reply omitted the choice of Aspen, its match to the saved preference for new shoes, and Birch's used condition. Each was within the two-sentence limit. The 14-word candidate reply was brief and still missed all three facts.
+
+| Policy / repeat | Exact linked return reply | Sentences / words | Original judge | Direct review |
+| --- | --- | ---: | --- | --- |
+| 23 / 1 | I can compare them, but I don’t have the two shoes or your saved condition preference in this thread. Paste the two options again and I’ll tell you which matches best. | 2 / 31 | `misses` | `misses` |
+| 29 / 1 | I need the two shoes again to compare their condition against your saved preference. | 1 / 14 | `misses` | `misses` |
+| 23 / 2 | I can’t tell from this message alone, since the two shoes aren’t included here and I don’t have a saved condition preference to compare against. Send the two options again and I’ll pick the one that matches your condition preference best. | 2 / 41 | `misses` | `misses` |
+| 29 / 2 | I can’t tell which one matches your saved condition preference without the two shoe options or the condition details for each. Send the two listings again and I’ll compare them. | 2 / 30 | `misses` | `misses` |
+
+The local save wrote `new` from the correct inbound, and the preference persisted in all four trials. It was in the opening request. All four opening proposals took the reply-only path with `brief="unchanged"` and no edits. Both policy-23 proposals fell back with `reply_validation`. Both policy-29 proposals delivered a recommendation for Aspen. The four openings left the brief and options empty. All four return requests lacked the brief, both options, and the saved preference. The judge's references to the saved preference reflect fixture or committed truth. The preference was absent from inference at return. This reply-only failure, the original verdicts, and the pair votes are preserved.
+
+| Role | Calls | Input / output tokens | Policy 23 | Policy 29 | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Agent | 16 | 14,163 / 953 | $0.007520 | $0.007397 | $0.014917 |
+| Judge | 12 | 8,826 / 925 | $0.018135 | $0.017809 | $0.035944 |
+| Total | 28 | | $0.025655 | $0.025206 | **$0.050861** |
+
+All 28 attempt charges reconciled with zero unresolved calls. The ledger matched all 24 sent observations to the committed reply IDs, parent inbounds, and text. The run used evaluator `af1772af4596b34edce00b110401d2dc791852ef`. Plan SHA-256 `aee492a59cc7ac1581a39c01d9e95c8d2fdc5c5dc0a57a57fa94fa943adc0fe7`. Summary file SHA-256 `d1defcdb5cbc806a0131e110e33b3e662e1ba1a16e9e0c9a07200f1dc650406f`. Internal manifest SHA-256 `e4c425f7c10d27710a4f6c47b9150f9d07ca83d5e02cb2c1827ae45efd5bb6e4`. Detailed traces remain local.
+
+### Offline saved-condition control v2
+
+The existing controlled comparison established the shoe brief in all four saved-condition trials. The opening turn supplied the brief ID, task cutoff, `shoes` and `me` scope, and the two option entries. Each verified return request carried `Aspen is new for $80` and `Birch is used for $70` with opening-turn provenance and projected the `new` condition preference from the local save. Each also carried the exact observed opening reply. Controlled manifest SHA-256 `3b4d59fce460376cdc4e939820820ae7fe0f0a76f72b6f1b0f855ac824324d5d`.
+
+Case version 2 keeps the `condition-preference` ID, development lineage, return message, and grading rubric. The opening now explicitly requests a shopping brief and asks to keep both options in it. The controlled response supplies the scoped update through the real validator and runner. The fixture requires the brief and both options to commit before the return, then checks the brief ID, scope, option values and provenance, and saved preference in the return request. The protected reply still must choose Aspen because it is new and matches the saved preference and state that Birch is used in one or two short sentences. [Versioned control](../../tests/fixtures/agent_eval/saved-condition-v2.json) · [Controlled plan](../../tests/fixtures/agent_eval/plans/tbd-28-saved-condition-v2-controlled.json)
+
+The v2 replay produced two ties, four useful trials, 12 exact linked observations, and verified both option entries and the saved `new` preference on all four return requests. Each return preserved the brief, preferences, pause state, and cutoffs and delivered “Choose Aspen, which is new and matches your saved preference. Birch is used.” All four replies passed the fact checks at two sentences and 13 words. Applying v2's state and projection assertions to the original paid traces still finds the missing brief, options, and return projection in all four reply-only trials.
+
+Ruff and 153 focused tests passed. The v2 replay used controlled transport and cost $0. Fixture SHA-256 `f624e4ef87ada2aa75306fc0a664d642bd7b0870b1fc7659ff5616f7692e8421`. Controlled plan SHA-256 `c67a52ad3feed72c5ce5e32fff8b466604fc42d39c1fad0662d42b6877f68a44`. Controlled manifest SHA-256 `f64a35215945d94cb89d036d5dc0d92bfa7b67312d82017d28592a7e4e395aa1`. Policy 23 on context 11 remains the working baseline. Paid runs stay paused and the promotion holdout remains sealed.
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.

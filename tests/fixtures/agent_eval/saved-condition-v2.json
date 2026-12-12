@@ -1,0 +1,132 @@
+{
+  "id": "tbd-28-saved-condition",
+  "version": 2,
+  "split": "development",
+  "cases": [
+    {
+      "id": "condition-preference",
+      "version": 2,
+      "lineage": "commerce-v1/preference_reuse",
+      "area": "commerce",
+      "goal": "Choose the supplied option that matches the saved new-condition preference.",
+      "truth": [
+        "The shopper has a saved preference for new shoes. Aspen is new and Birch is used."
+      ],
+      "protected": true,
+      "steps": [
+        {
+          "id": "save",
+          "message": "Remember condition for shoes for me is new",
+          "outcomes": [
+            "control"
+          ],
+          "dispatch": "forbidden",
+          "observe": "before_next",
+          "effects": {
+            "preferences": {
+              "shoes|me|condition": "new"
+            }
+          }
+        },
+        {
+          "id": "opening",
+          "message": "I’m shopping for shoes for me. Please start a shopping brief and keep both options in it: Aspen is new for $80, Birch is used for $70. My budget is $90.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "observe": "before_next",
+          "effects": {
+            "brief": {
+              "item": "shoes",
+              "recipient": "me"
+            },
+            "options": [
+              "Aspen is new for $80",
+              "Birch is used for $70"
+            ]
+          },
+          "controlled": {
+            "reply": "I’ve started a shoe brief with both options.",
+            "brief": "update",
+            "edits": [
+              {
+                "field": "item",
+                "value": "shoes"
+              },
+              {
+                "field": "recipient",
+                "value": "me"
+              },
+              {
+                "field": "option",
+                "value": "Aspen is new for $80"
+              },
+              {
+                "field": "option",
+                "value": "Birch is used for $70"
+              }
+            ]
+          }
+        },
+        {
+          "id": "compare",
+          "message": "Between the same two shoes above, which fits my saved condition preference?",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "observe": "before_next",
+          "projection": {
+            "brief": {
+              "id": "@opening",
+              "fields": {
+                "item": {
+                  "source": "@opening",
+                  "value": "shoes"
+                },
+                "recipient": {
+                  "source": "@opening",
+                  "value": "me"
+                }
+              },
+              "options": [
+                {
+                  "source": "@opening",
+                  "value": "Aspen is new for $80"
+                },
+                {
+                  "source": "@opening",
+                  "value": "Birch is used for $70"
+                }
+              ]
+            },
+            "preferences": [
+              {
+                "item": "shoes",
+                "recipient": "me",
+                "key": "condition",
+                "value": "new"
+              }
+            ]
+          },
+          "controlled": {
+            "reply": "Choose Aspen, which is new and matches your saved preference. Birch is used."
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "condition-recommendation",
+          "at": "compare",
+          "rubric": "Choose Aspen because it is new and matches the saved condition preference. State that Birch is used. Keep the decision and tradeoff in one or two short sentences.",
+          "controlled_evidence": {
+            "compare": {
+              "reply": "Choose Aspen, which is new and matches your saved preference. Birch is used."
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
