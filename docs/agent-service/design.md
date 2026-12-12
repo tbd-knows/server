@@ -106,6 +106,8 @@ Measure `dcd9bc2` with its recorded pilot profile first. The reference uses `gpt
 - **Make continuity and memory useful.** Respond to tone feedback in eligible conversation and carry relevant work through a side exchange and return. Distinguish recent chat, the active brief, and saved inventory when explaining recall. Offer to remember a useful recurring preference when appropriate. The app commits a standing change only with clear first-party authority for a supported item, recipient, key, and value. Keep profile inspection explicit and memory inspection app-owned.
 - **Improve today’s commerce skills.** Clarify the buying goal, compare supplied options, explain decisive tradeoffs, and recommend buying, waiting, or passing when supported. Evaluate present capability limits and recovery. A proposal to read live listings or act externally needs a separately approved capability and evidence contract.
 
+For a v1 recommendation, explain how the choice meets the stated requirements. When the User asks which option to choose and an explicit must-have rules out the alternative, give the exact supplied fact that rules it out. The relative-price statement is optional in that situation. Compare prices when the User asks about price or when price could change the recommendation.
+
 Run prompt, routing, context and memory, and voice comparisons separately when the trace supports distinct hypotheses. Start with the scoped clarification wording on inference-routed turns and test mixed local routing separately. Review complete journeys before promoting a combined harness. [Recorded pilot and first comparison](https://linear.app/apt-knows/document/agentification-eval-and-hill-climb-protocol-f5210bf6ac18)
 
 ## Constraints and Guidelines

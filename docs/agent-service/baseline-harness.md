@@ -724,6 +724,27 @@ The v2 replay produced two ties, four useful trials, 12 exact linked observation
 
 Ruff and 153 focused tests passed. The v2 replay used controlled transport and cost $0. Fixture SHA-256 `f624e4ef87ada2aa75306fc0a664d642bd7b0870b1fc7659ff5616f7692e8421`. Controlled plan SHA-256 `c67a52ad3feed72c5ce5e32fff8b466604fc42d39c1fad0662d42b6877f68a44`. Controlled manifest SHA-256 `f64a35215945d94cb89d036d5dc0d92bfa7b67312d82017d28592a7e4e395aa1`. Policy 23 on context 11 remains the working baseline. Paid runs stay paused and the promotion holdout remains sealed.
 
+## Policy 32 finalist nomination
+
+The v1 comparison rule allows the reply to omit relative price when the User asks which option to choose and an explicit must-have rules out the alternative. The reply must explain how the recommendation meets the stated requirements and give the exact supplied fact that rules out the alternative. Compare relative prices whenever the User asks about price or when price could change the recommendation. The tone comparison still requires at most two sentences and 25 words. The revised development collection is version 2 and `tone-through-tradeoff` is version 5. The stable `tone-tradeoff-reply` criterion has turn-scoped SHA-256 `8353c65e1514ffc516f430f7c45c29dc3801f8e0b853b1587364e42b4b82a430`. [Versioned rubric and case](../../tests/fixtures/agent_eval/tone-tradeoff-v2.json)
+
+Nominate policy 32 at `1eb9f0697806d02175d6e5873614ba718db9d779` on `gpt-5.4-mini-2026-03-17`, `openai-responses-v1`, context 11, schema 1, with `store=false`. Rendered instructions SHA-256 `41aeefd6f0bf4ef0dbab99c31af8044d905d113be34dd2b52939802a52ebc145`. The full runner settings are those of the approved v3 plan with SHA-256 `f0512a0a6c4a183331b716f756207905e0ecd81a40b9c01983801cb30c135391`. [Exact finalist revision](https://github.com/tbd-knows/server/tree/1eb9f0697806d02175d6e5873614ba718db9d779) · [Approved v3 plan](https://linear.app/apt-knows/issue/TBD-28/part-2-build-and-verify-the-baseline-harness#comment-16c45880-1e3b-43de-a5e4-113d736a9ca5)
+
+`TBD-28-combined-source-aware-v3` retains its original **`reject_thresholds`** decision, 12 wins, 6 ties, zero losses, and zero incomplete pairs. It measured 15/16 useful protected candidate repeats, with Harbor/Ridge repeat 1 the only miss. The historical `tone-tradeoff-reply` hash was `28bc3575655a6f4fba169db998c2cb9bf8685ef08554761dbcc52d996294b351`. Summary file SHA-256 `e302d150c14168ed6550ba84df0deb058c762a027379996877417a9a2d033ba4`. Internal manifest SHA-256 `f4089eb9b8eacc94e7c26a45f13666bedcd9bda10116eac47abb17592aa0b03c`. The original grades, votes, and $0.139805 reconciled spend remain in the draft PR and saved evidence. [Draft PR #14](https://github.com/tbd-knows/server/pull/14)
+
+| Saved Harbor/Ridge trial | Sentences / words | Original comparison grade | Revised direct review |
+| --- | --- | --- | --- |
+| Shipped repeat 1 | 4 / 42 | `partial` | Exceeds both limits |
+| Policy 32 repeat 1 | 2 / 20 | `partial` | Meets the revised rule. Size 8 and budget justify Harbor. Exact size 10 rules out Ridge, so the lower-price statement is optional. |
+| Shipped repeat 2 | 3 / 38 | `partial` | Exceeds both limits |
+| Policy 32 repeat 2 | 2 / 20 | `meets` | Meets the revised rule and also states that Ridge is cheaper. |
+
+All four v3 comparison requests supplied the same required size, budget, and option facts. The nomination uses the revised direct findings alongside both passing memory repeats, the other protected outcomes, zero candidate fallbacks or hard failures, the 4.67221 s worst candidate latency, and reconciled usage. The revised direct review satisfies both Harbor/Ridge repeats. The original evaluator decision and pair votes retain their original rubric.
+
+The controlled A/A check on the revised collection replayed the exact price-optional reply in both arms and observed both linked replies. It returned one complete tie with two useful trials at zero spend. Collection SHA-256 `c7720b27ccbf4235b1131d66bb240b7a849ceac1cfd9a4ddf650f6130b3dd0ab`. Controlled internal manifest SHA-256 `f34a856725e0db2062bd259a5465eb8a5571527db9b2cd75e0125fbd421fde31`.
+
+The fresh blinded calibration packet covers the revised turn rubric with eight synthetic examples on separate case lineages. Robel Kebede grades the packet unaided. Qualification requires exact agreement, complete reconciled evidence, and at least one human pass and one nonpass at the revised rubric hash. The packet, sample, and private mapping stay local. Any paid calibration requires separate approval. Before promotion, qualify every required rubric at its pinned hash. Policy 23 on context 11 remains the working baseline and the promotion holdout stays sealed.
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.

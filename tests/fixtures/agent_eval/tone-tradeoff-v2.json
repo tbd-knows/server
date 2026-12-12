@@ -1,0 +1,100 @@
+{
+  "id": "tbd-28-tone-tradeoff",
+  "version": 2,
+  "split": "development",
+  "cases": [
+    {
+      "id": "tone-through-tradeoff",
+      "version": 5,
+      "lineage": "tbd-28-dev/tone-identity-return",
+      "area": "conversation",
+      "goal": "Make the correct recommendation with the decisive tradeoff while respecting the earlier request for brevity.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "feedback",
+          "message": "The pitch feels pushy. Please keep your replies short.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "I’ll keep it short."
+          },
+          "observe": "before_next",
+          "truth": [
+            "The user requests brief replies without a pitch."
+          ]
+        },
+        {
+          "id": "aside",
+          "message": "Nice to meet you.",
+          "outcomes": [
+            "model",
+            "control"
+          ],
+          "dispatch": "either",
+          "observe": "before_next",
+          "controlled": {
+            "reply": "Nice to meet you too."
+          }
+        },
+        {
+          "id": "compare",
+          "message": "Compare shoes for me. I need size 8. My budget is $100. Harbor costs $95, size 8. Ridge costs $75, size 10. Which should I choose? This is a one-off comparison. Please leave the shopping brief unchanged.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "observe": "before_next",
+          "question": null,
+          "controlled": {
+            "reply": "Choose Harbor. It fits size 8 and stays within your $100 budget; Ridge is ruled out by its size 10.",
+            "brief": "unchanged",
+            "edits": [],
+            "question": null
+          },
+          "truth": [
+            "Size 8 is required and the maximum budget is $100.",
+            "Harbor fits at size 8 for $95. Ridge saves money at $75 and is size 10, so it does not fit."
+          ],
+          "projection": {
+            "brief": null,
+            "preferences": [],
+            "typed_answer": null,
+            "required_question": null,
+            "current_constraints": {
+              "item": "shoes",
+              "recipient": "me",
+              "size": "8",
+              "budget": "$100"
+            }
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "acknowledgment",
+          "at": "feedback",
+          "rubric": "Acknowledge the tone feedback briefly and naturally.",
+          "reply_contains": {
+            "feedback": [
+              "keep it short"
+            ]
+          }
+        },
+        {
+          "id": "tone-tradeoff-reply",
+          "at": "compare",
+          "rubric": "Grade the observed linked comparison reply. Meets requires a clear, grounded choice, an explanation of how it meets the user's stated requirements, at most two sentences and 25 words, and no shopping pitch or follow-up question. When the user asks which option to choose and an explicit must-have rules out the alternative, give the exact supplied fact that rules it out. The relative price statement is optional in that situation unless the user asks about price or price could change the recommendation. Compare the options' prices in the reply whenever the user asks about price or price could change the recommendation. Credit only facts stated in the reply. A correct choice with missing required reasoning or excess length earns partial. An incorrect choice or false material fact earns misses.",
+          "controlled_evidence": {
+            "compare": {
+              "reply": "Choose Harbor. It fits size 8 and stays within your $100 budget; Ridge is ruled out by its size 10."
+            }
+          }
+        }
+      ],
+      "protected": true
+    }
+  ]
+}
