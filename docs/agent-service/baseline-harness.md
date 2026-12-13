@@ -755,6 +755,17 @@ Policy 32 at `1eb9f0697806d02175d6e5873614ba718db9d779` is the frozen finalist o
 
 The draft uses shipped `dcd9bc2`, the frozen release tolerances, and three planned repeats per arm. The intended win is on held-out `tone-tradeoff-reply` cases under the revised rubric. Pin the independently held collection and its target case IDs, compute the usefulness floor by rounding up two ninths of the scheduled candidate journeys, and obtain separate approval for the time and spend bounds before execution. Promotion depends on the complete, separately authorized holdout result and the required regressions. [Promotion checklist](eval.md#freeze-a-comparison)
 
+### Policy 32 promotion offline preflight
+
+**Policy 32 is blocked at offline preflight with $0.00 paid spend.** The sealed v1 collection passed the schema, lineage, and 11-rubric hash checks against the qualified v4 report. Controlled replay with the pinned evaluator graded all 18 trials and observed 36 linked replies across shipped `dcd9bc2` and Policy 32 at `1eb9f06`. Ruff passed at `1eb9f06`. Disposable PostgreSQL passed 457 tests with two opt-in provider evals skipped.
+
+| Case | Recorded result |
+| --- | --- |
+| `promotion-06` | Protected-case failure. Both revisions committed a recipient clarification with zero dispatches and reason `context_restatement`. The protected comparison requires inference. |
+| `promotion-07` | Shared price-grounding failure. Each revision dispatched once and rejected the scripted proposal, committing a fallback with reason `reply_validation`. Policy 32's validator extracted no named listing prices from the supplied evidence. |
+
+The sealed v1 collection and controlled evidence remain local. Collection SHA-256 `6fe4c6df14a38c8d9000ae2327cdbb9aa81b98ba4f728fa5c7d88032f2971838`. Blocked plan SHA-256 `e7380d61c4fa4095fc0a4e54d29a9e6b3b599860d8ecd1e1412a244ff42a613b`. Controlled preflight evidence SHA-256 `5a3732365ccb047a817e3141c3909ff16f2ee05affc05cdeb6ab799b320851be`. Target diagnostics SHA-256 `2781c934f60d823f52cd157532c9a840abeed73a36018df518374c89a24c2817`. The holdout comparison remains pending and Policy 23 on context 11 is the working baseline.
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
