@@ -743,7 +743,17 @@ All four v3 comparison requests supplied the same required size, budget, and opt
 
 The controlled A/A check on the revised collection replayed the exact price-optional reply in both arms and observed both linked replies. It returned one complete tie with two useful trials at zero spend. Collection SHA-256 `c7720b27ccbf4235b1131d66bb240b7a849ceac1cfd9a4ddf650f6130b3dd0ab`. Controlled internal manifest SHA-256 `f34a856725e0db2062bd259a5465eb8a5571527db9b2cd75e0125fbd421fde31`.
 
-The fresh blinded calibration packet covers the revised turn rubric with eight synthetic examples on separate case lineages. Robel Kebede grades the packet unaided. Qualification requires exact agreement, complete reconciled evidence, and at least one human pass and one nonpass at the revised rubric hash. The packet, sample, and private mapping stay local. Any paid calibration requires separate approval. Before promotion, qualify every required rubric at its pinned hash. Policy 23 on context 11 remains the working baseline and the promotion holdout stays sealed.
+The initial eight-example packet covered the revised turn rubric. The promotion calibration expanded coverage to all 11 required rubric hashes on separate synthetic lineages.
+
+### Unaided judge qualification and finalist freeze
+
+`TBD-28-unaided-promotion-calibration-v4` **qualified** `openai-responses-absolute-v4` on `gpt-5.4-2026-03-05` with Robel Kebede’s unaided labels. The 22 valid grades matched exactly, with zero false passes, mismatches, abstentions, or unqualified attempts. All 11 required rubric IDs and exact text-and-scope hashes matched, with one agreed pass and one agreed nonpass per rubric. The 22 judge calls used 11,036 input and 1,914 output tokens and reconciled to **$0.056306** against the $0.738650 cap. Agent calls and spend were zero, and every charge was resolved.
+
+The calibration evaluator was `d5670903a5223d006245142d322822793f3c9bff`, with driver SHA-256 `63aee24ab572c9a89fb7c105af692accb7d4f127d6565fc193a23d92d8192cb8`. Plan SHA-256 `745700a6c3e0f809d822cb684d574cc9f84960217b4df8e8610cbaaa9b68d097` and sample SHA-256 `edf1f657160949540f0a402eaab96fd8e12a27c661c2673e09560fa6e288ae8b` matched the saved manifest. The promotion plan pins `calibration_report_sha256` to `24eedcd95544f3df020d9dff0cbd207ab31f8f5ace660d7c9d930ffba3e83252`, computed over the original `paid-run/summary.json` bytes. Offline promotion preflight accepted that report and rejected a changed report pin and a changed rubric hash.
+
+Policy 32 at `1eb9f0697806d02175d6e5873614ba718db9d779` is the frozen finalist on the exact runner profile pinned above. Policy 23 on context 11 remains the working baseline. The local promotion draft is `.agent-eval/tbd-28/promotion-v1/plan.draft.json`, SHA-256 `ae8ecb98bc257759c11e82bed55123972398bbb8bd9e906e0bd19833d82ba3f0`. The corresponding 11-rubric manifest SHA-256 is `e0b8b443f8f2a3334a07d0f5f871afd32c6112eda79160ed865bd60d59fa2844`. Calibration examples, labels, and raw traces stay local.
+
+The draft uses shipped `dcd9bc2`, the frozen release tolerances, and three planned repeats per arm. The intended win is on held-out `tone-tradeoff-reply` cases under the revised rubric. Pin the independently held collection and its target case IDs, compute the usefulness floor by rounding up two ninths of the scheduled candidate journeys, and obtain separate approval for the time and spend bounds before execution. Promotion depends on the complete, separately authorized holdout result and the required regressions. [Promotion checklist](eval.md#freeze-a-comparison)
 
 ## Verification
 
