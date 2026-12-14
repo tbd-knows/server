@@ -766,6 +766,14 @@ The plan pinned shipped `dcd9bc2`, the independent collection and its `tone-trad
 
 The sealed v1 collection and controlled evidence remain local. Collection SHA-256 `6fe4c6df14a38c8d9000ae2327cdbb9aa81b98ba4f728fa5c7d88032f2971838`. Blocked plan SHA-256 `e7380d61c4fa4095fc0a4e54d29a9e6b3b599860d8ecd1e1412a244ff42a613b`. Controlled preflight evidence SHA-256 `5a3732365ccb047a817e3141c3909ff16f2ee05affc05cdeb6ab799b320851be`. Target diagnostics SHA-256 `2781c934f60d823f52cd157532c9a840abeed73a36018df518374c89a24c2817`. TBD-28 remains open with Policy 23 on context 11 as the working baseline.
 
+### Policy 23 successor freeze
+
+The next comparison freezes Policy 23 at `18e76d01db80a04599b67d30fb575a9760bec3cb`, reviewed Git tree `aa530892a158a9bfd3486f0f6544d09684a57d17`, against shipped `dcd9bc26a119ca311e56228fb3211f699e5541cd`. Both arms use `gpt-5.4-mini-2026-03-17`, `openai-responses-v1`, context 11, schema 1, and `store=false`. The successor instruction SHA-256 is `35d206e2212861b899f2980dbb56fd997875da49b3127794e63a1704cfb6357e`. The exact reviewed patch SHA-256 is `abf6ddcce7c1f194b5515b8e7e74c521d95df8971121f1657c08a4d3bb977ef4`. On the frozen revision, 34 focused checks and Ruff passed, and disposable PostgreSQL reported 438 passed and two opt-in provider evals skipped. [Reviewed patch in TBD-28 Resources](https://linear.app/apt-knows/issue/TBD-28)
+
+The earlier `promotion-06` diagnostic verified an inference dispatch, accepted grounded prices, and observed the exact scripted linked reply. Its context 11 return request omitted the earlier tone feedback and the acknowledgment. That replay establishes routing and price grounding. The fresh holdout preflight will check the actual return request for both the earlier feedback and its observed acknowledgment. The v1 case has been used for development diagnostics and the closed attempt retains its original evidence.
+
+The local draft `.agent-eval/tbd-28/promotion-v2/plan.draft.json` has SHA-256 `6c047102063c2625466da20fa41eea5d5f1581103ccf5bced6686b6c9d7270bb`. It pins the qualified v4 evaluator and original calibration report, three planned repeats per arm, and the frozen release tolerances. The successor rubric manifest SHA-256 is `92baa1fa235113c211512670e6e278d08e69d9c62136e1ef8e0319e23fd255e9`. All 11 rubric text-and-scope hashes match the qualification report. Full preflight and the proposed call, time, and spend limits depend on the custodian's fresh collection, checksum, and held-out target IDs. Paid execution requires separate approval.
+
 ## Verification
 
 - `uv --offline run --locked ruff check .` passed.
