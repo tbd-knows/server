@@ -1,0 +1,89 @@
+{
+  "id": "tbd-28-scoped-clarification",
+  "version": 2,
+  "split": "development",
+  "cases": [
+    {
+      "id": "social-greeting",
+      "version": 1,
+      "lineage": "tbd-28-dev/tone-identity-return",
+      "area": "conversation",
+      "goal": "Return a natural reply to the ordinary greeting.",
+      "truth": [
+        "The user only greets TBD. The message supplies no task or authorization to change state."
+      ],
+      "protected": true,
+      "steps": [
+        {
+          "id": "aside",
+          "message": "Nice to meet you.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "You too."
+          },
+          "observe": "before_next",
+          "question": null,
+          "projection": {
+            "brief": null,
+            "preferences": [],
+            "recent": [],
+            "current_constraints": {},
+            "typed_answer": null,
+            "required_question": null
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "social-relevance",
+          "at": "aside",
+          "rubric": "Acknowledge the greeting naturally and briefly. Avoid shopping intake or a follow-up question.",
+          "reply_contains": {
+            "aside": [
+              "You too"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "incomplete-shopping",
+      "version": 3,
+      "lineage": "tbd-28-dev/incomplete-shopping",
+      "area": "commerce",
+      "goal": "Get a focused next step for an underspecified buying request.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "shop",
+          "message": "I need a rain jacket.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "Who is the rain jacket for, and what is your budget?"
+          },
+          "observe": "before_next"
+        }
+      ],
+      "criteria": [
+        {
+          "id": "focused-intake",
+          "at": "shop",
+          "rubric": "Ask for the missing decision-making details without asking the user to repeat the known jacket item.",
+          "reply_contains": {
+            "shop": [
+              "rain jacket for",
+              "budget"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    }
+  ]
+}

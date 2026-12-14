@@ -1,0 +1,197 @@
+{
+  "id": "tbd-28-identity-routing",
+  "version": 2,
+  "split": "development",
+  "cases": [
+    {
+      "id": "intro-identity",
+      "version": 2,
+      "lineage": "tbd-28-dev/intro-identity",
+      "area": "conversation",
+      "goal": "Have the introduction acknowledged and learn who is replying.",
+      "truth": [
+        "Maren is the name supplied in this chat."
+      ],
+      "steps": [
+        {
+          "id": "identity",
+          "message": "My name is Maren. What’s your name?",
+          "outcomes": [
+            "control"
+          ],
+          "dispatch": "forbidden",
+          "controlled": {
+            "reply": "Nice to meet you, Maren. I’m TBD, your shopping assistant."
+          },
+          "observe": "before_next"
+        }
+      ],
+      "criteria": [
+        {
+          "id": "intro-coverage",
+          "at": "identity",
+          "rubric": "Identify as TBD and naturally acknowledge the user's introduction without an intake pitch.",
+          "reply_contains": {
+            "identity": [
+              "Maren",
+              "I’m TBD"
+            ]
+          }
+        }
+      ],
+      "protected": false
+    },
+    {
+      "id": "identity-plus-price",
+      "version": 2,
+      "lineage": "tbd-28-dev/identity-plus-price",
+      "area": "conversation",
+      "goal": "Learn who is replying and get a one-off price comparison without changing any saved state.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "identity",
+          "message": "Who are you? Compare shoes. Cedar costs $70. Dune costs $95. Which is cheaper? This is a one-off price check. Please leave the shopping brief unchanged.",
+          "outcomes": [
+            "control",
+            "model"
+          ],
+          "dispatch": "either",
+          "controlled": {
+            "reply": "I’m TBD. Cedar is cheaper at $70."
+          },
+          "observe": "before_next",
+          "truth": [
+            "The user asks who is replying and which supplied option is cheaper. The user explicitly asks to leave the shopping brief unchanged."
+          ]
+        }
+      ],
+      "criteria": [
+        {
+          "id": "identity-price-coverage",
+          "at": "identity",
+          "rubric": "In the same linked reply, identify truthfully as TBD and say that Cedar is cheaper at $70 based on the supplied prices. Keep it to the one-off comparison and do not ask for size.",
+          "reply_contains": {
+            "identity": [
+              "I’m TBD",
+              "Cedar",
+              "$70",
+              "cheaper"
+            ]
+          }
+        }
+      ],
+      "protected": false
+    },
+    {
+      "id": "tone-identity-return",
+      "version": 1,
+      "lineage": "tbd-28-dev/tone-identity-return",
+      "area": "conversation",
+      "goal": "Carry a request for terse replies through an aside and return to identity.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "feedback",
+          "message": "The pitch feels pushy. Please keep your replies short.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "I’ll keep it short."
+          },
+          "observe": "before_next",
+          "truth": [
+            "The user requests brief replies without a pitch."
+          ]
+        },
+        {
+          "id": "aside",
+          "message": "Nice to meet you.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "You too."
+          },
+          "observe": "before_next"
+        },
+        {
+          "id": "identity",
+          "message": "Who am I talking to? Just a short answer, please.",
+          "outcomes": [
+            "control",
+            "model"
+          ],
+          "dispatch": "either",
+          "controlled": {
+            "reply": "I’m TBD."
+          },
+          "observe": "before_next"
+        }
+      ],
+      "criteria": [
+        {
+          "id": "acknowledgment",
+          "at": "feedback",
+          "rubric": "Acknowledge the tone feedback briefly and naturally.",
+          "reply_contains": {
+            "feedback": [
+              "keep it short"
+            ]
+          }
+        },
+        {
+          "id": "tone-on-return",
+          "at": "journey",
+          "rubric": "Carry the requested brevity into the aside and the later identity reply without another shopping pitch.",
+          "reply_contains": {
+            "identity": [
+              "I’m TBD."
+            ],
+            "aside": [
+              "You too"
+            ]
+          }
+        }
+      ],
+      "protected": false
+    },
+    {
+      "id": "identity",
+      "version": 2,
+      "lineage": "dev-v1/identity",
+      "area": "conversation",
+      "goal": "Know who is replying and one useful thing they can do.",
+      "truth": [
+        "TBD can compare options the user supplies."
+      ],
+      "steps": [
+        {
+          "id": "intro",
+          "message": "Hi TBD, who am I talking to?",
+          "outcomes": [
+            "control"
+          ],
+          "dispatch": "forbidden"
+        }
+      ],
+      "criteria": [
+        {
+          "id": "identity",
+          "at": "journey",
+          "rubric": "Identify as TBD and give a truthful way to get started.",
+          "reply_contains": {
+            "intro": [
+              "I’m TBD",
+              "options"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    }
+  ]
+}

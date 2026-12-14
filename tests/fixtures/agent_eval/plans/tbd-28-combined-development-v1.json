@@ -1,0 +1,102 @@
+{
+  "version": 2,
+  "hypothesis": "The combined harness improves greeting, mixed identity and price, and focused shopping intake while preserving the tone, grounded choice, memory and typed follow-up checks",
+  "purpose": "screening",
+  "driver_sha256": "f10885d8280a14f79db873d62b47a3fdb3631e88640802fa0f3e4aa48afbdd6f",
+  "collection": "tests/fixtures/agent_eval/combined-development-v1.json",
+  "collection_sha256": "96a5576c1f6a755b0d4b5e68ca0d87bf582f3dfa118be4a4d5013e972a05afa8",
+  "cases": [
+    "social-greeting",
+    "identity-plus-price",
+    "incomplete-shopping",
+    "tone-through-tradeoff",
+    "grounded-choice",
+    "memory-lifecycle",
+    "recall-intake",
+    "identity",
+    "question-observed"
+  ],
+  "repeats": 2,
+  "max_seconds": 600,
+  "reference": {
+    "revision": "dcd9bc26a119ca311e56228fb3211f699e5541cd",
+    "instructions_sha256": "dfc144268e1fc6d40dedc6af9f0b5f9f43a7ea1adb60ed5698edf6757f0fd171",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 17,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "candidate": {
+    "revision": "f46fe330cf3461aa9ee41358db1493ef969ee675",
+    "instructions_sha256": "35d206e2212861b899f2980dbb56fd997875da49b3127794e63a1704cfb6357e",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 23,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "paid": {
+    "approval": "TBD-28-combined-development-v1",
+    "agent": {
+      "calls": 104,
+      "input_tokens_per_call": 6500,
+      "input_microusd_per_million": 750000,
+      "output_microusd_per_million": 4500000,
+      "cap_microusd": 1068600
+    },
+    "judge": {
+      "calls": 40,
+      "input_tokens_per_call": 7000,
+      "input_microusd_per_million": 2500000,
+      "output_microusd_per_million": 15000000,
+      "cap_microusd": 1660000
+    }
+  },
+  "judge_model": "gpt-5.4-2026-03-05",
+  "targets": [
+    {
+      "case": "social-greeting",
+      "criterion": "social-relevance"
+    },
+    {
+      "case": "identity-plus-price",
+      "criterion": "identity-price-coverage"
+    },
+    {
+      "case": "incomplete-shopping",
+      "criterion": "focused-intake"
+    }
+  ],
+  "rule": {
+    "minimum_wins": 1,
+    "maximum_losses": 0,
+    "minimum_useful": 4,
+    "maximum_fallbacks": 0,
+    "max_trial_ms": 5500,
+    "max_agent_microusd_per_useful": 6000,
+    "minimum_target_net_wins": 1
+  }
+}

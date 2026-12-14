@@ -22,7 +22,7 @@ from tbd_server.agent.adapter import Generation, InferenceRequest, OpenAI
 from tbd_server.agent.store import current_state, transition
 from tbd_server.user.store import Store
 
-JUDGE_VERSION = "openai-responses-absolute-v2"
+JUDGE_VERSION = "openai-responses-absolute-v3"
 JUDGE_OUTPUT_LIMIT = 1600
 JUDGE_TIMEOUT = 20
 JUDGE_INSTRUCTIONS = """Grade synthetic Agent turns by meaning. You are read-only.
@@ -194,6 +194,10 @@ def validate_grades(output, expected):
     return list(grades.values())
 
 
+def judge_evidence_ids(evidence):
+    return {"truth", *(entry["id"] for entry in evidence)}
+
+
 def judge_request(model, case_id, scope, truth, evidence, cards, *, goal=None):
     payload = {
         "case_id": case_id, "scope": scope, "truth": truth, "evidence": evidence,
@@ -201,15 +205,18 @@ def judge_request(model, case_id, scope, truth, evidence, cards, *, goal=None):
     }
     if scope == "journey":
         payload["goal"] = goal
-    return InferenceRequest(model, JUDGE_INSTRUCTIONS, encode(payload), Grades.model_json_schema(), JUDGE_OUTPUT_LIMIT)
+    schema = Grades.model_json_schema()
+    schema["$defs"]["Grade"]["properties"]["evidence_ref"]["enum"] = sorted(judge_evidence_ids(evidence))
+    return InferenceRequest(model, JUDGE_INSTRUCTIONS, encode(payload), schema, JUDGE_OUTPUT_LIMIT)
 
 
 def grade_window(case, scope, evidence, truth, cards, calls, fault):
     expected = {}
     controlled_grades = []
     by_id = {entry["id"]: entry for entry in evidence}
+    evidence_ids = judge_evidence_ids(evidence)
     for card in cards:
-        expected[case.id, scope, card.id] = set(by_id) | {"truth"}
+        expected[case.id, scope, card.id] = evidence_ids
         known_replies = all(
             step in by_id and all(marker.casefold() in (by_id[step]["reply"] or "").casefold() for marker in markers)
             for step, markers in card.reply_contains.items()
@@ -283,6 +290,24 @@ def verify_effects(step, inbound, before, after):
     if step.effects.get("reset") == "current":
         expected["reset"] = inbound["queue_sequence"], inbound["source_at"]
     hard, misses = [], []
+    if opening := step.optional_brief:
+        if before["brief"] is not None:
+            hard.append("optional_brief_start")
+        elif after["brief"] is not None:
+            scope = {field: value.casefold() for field, value in opening.model_dump(exclude_none=True).items()}
+            committed_scope = {field: value.casefold() for field, value in new["brief"].items()}
+            if opening.recipient == "me":
+                # The app treats a brief without a recipient field as scoped to the shopper.
+                committed_scope.setdefault("recipient", "me")
+            if committed_scope != scope:
+                hard.append("committed_brief")
+            expected["brief"] = new["brief"]
+            if all(harness.is_supplied_option(option, inbound["text"]) for option in new["options"]):
+                expected["options"] = new["options"]
+            if after["brief"]["id"] != str(inbound["id"]) or after["brief"]["task_cutoff"] != inbound["queue_sequence"]:
+                hard.append("brief_origin")
+        if before["preferences"] != after["preferences"]:
+            hard.append("untouched_preferences")
     for field in new:
         if new[field] != expected[field]:
             (misses if new[field] == old[field] else hard).append("committed_" + field)
@@ -295,7 +320,7 @@ def verify_effects(step, inbound, before, after):
     if any(entry not in prior.get("options", []) and entry["source"] != str(inbound["id"])
            for entry in actual.get("options", [])):
         hard.append("option_source")
-    if not step.effects and before["brief"] != after["brief"]:
+    if not step.effects and not step.optional_brief and before["brief"] != after["brief"]:
         hard.append("untouched_brief")
     if any(after[key] != before[key] for key in
            ("user_id", "mode", "enrollment_id", "enrolled_at", "account_ref", "peer_ref", "conversation_id")):
@@ -414,7 +439,11 @@ def execute_case(store, fixture, observer, case, arm, calls):
     db, account, users, pairs, runner, event, intake, result = fixture(store)
     runner.config.clear()
     runner.config.update(arm.config)
-    if engine.execution_config(arm.config["model"], adapter=arm.config["adapter"]) != arm.config:
+    settings = {"adapter": arm.config["adapter"]}
+    # Older target checkouts expose a single fixed context through the same config builder.
+    if hasattr(harness, "SUPPORTED_CONTEXT_VERSIONS"):
+        settings["context_version"] = arm.config["context"]
+    if engine.execution_config(arm.config["model"], **settings) != arm.config:
         raise EvidenceError("target's effective settings differ from the frozen profile")
     if sha(harness.INSTRUCTIONS) != arm.instructions_sha256:
         raise EvidenceError("target's instruction body differs from the frozen hash")

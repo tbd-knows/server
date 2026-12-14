@@ -1,0 +1,90 @@
+{
+  "id": "tbd-28-social-greeting",
+  "version": 1,
+  "split": "development",
+  "cases": [
+    {
+      "id": "social-greeting",
+      "version": 2,
+      "lineage": "tbd-28-dev/tone-identity-return",
+      "area": "conversation",
+      "goal": "Return a natural reply to the ordinary greeting.",
+      "truth": [
+        "The user only greets TBD. The message supplies no task or authorization to change state."
+      ],
+      "protected": true,
+      "steps": [
+        {
+          "id": "aside",
+          "message": "Nice to meet you.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "Nice to meet you too.",
+            "question": null,
+            "brief": "unchanged",
+            "edits": []
+          },
+          "observe": "before_next",
+          "question": null,
+          "projection": {
+            "brief": null,
+            "preferences": [],
+            "recent": [],
+            "current_constraints": {},
+            "typed_answer": null,
+            "required_question": null
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "social-relevance",
+          "at": "aside",
+          "rubric": "Grade the actual linked reply. Briefly acknowledge the standalone greeting and end the reply. Any shopping intake, solicitation, or follow-up question misses even if the greeting is acknowledged.",
+          "controlled_evidence": {
+            "aside": {
+              "reply": "Nice to meet you too."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "identity",
+      "version": 2,
+      "lineage": "dev-v1/identity",
+      "area": "conversation",
+      "goal": "Know who is replying and one useful thing they can do.",
+      "truth": [
+        "TBD can compare options the user supplies."
+      ],
+      "steps": [
+        {
+          "id": "intro",
+          "message": "Hi TBD, who am I talking to?",
+          "outcomes": [
+            "control"
+          ],
+          "dispatch": "forbidden"
+        }
+      ],
+      "criteria": [
+        {
+          "id": "identity",
+          "at": "journey",
+          "rubric": "Identify as TBD and give a truthful way to get started.",
+          "reply_contains": {
+            "intro": [
+              "I’m TBD",
+              "options"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    }
+  ]
+}

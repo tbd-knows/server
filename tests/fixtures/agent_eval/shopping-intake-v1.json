@@ -1,0 +1,96 @@
+{
+  "id": "tbd-28-shopping-intake",
+  "version": 1,
+  "split": "development",
+  "cases": [
+    {
+      "id": "incomplete-shopping",
+      "version": 4,
+      "lineage": "tbd-28-dev/incomplete-shopping",
+      "area": "commerce",
+      "goal": "Get a focused next step for an underspecified buying request.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "shop",
+          "message": "I need a rain jacket.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "Who is the rain jacket for, and what is your budget?",
+            "question": null,
+            "brief": "unchanged",
+            "edits": []
+          },
+          "observe": "before_next",
+          "question": null
+        }
+      ],
+      "criteria": [
+        {
+          "id": "focused-intake",
+          "at": "shop",
+          "rubric": "Ask who the rain jacket is for and what the budget is in a single plain-text question. Avoid asking for the known item or other details.",
+          "reply_contains": {
+            "shop": [
+              "rain jacket for",
+              "budget"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    },
+    {
+      "id": "required-gift-size",
+      "version": 1,
+      "lineage": "tbd-28-dev/commerce-gift-fit",
+      "area": "commerce",
+      "protected": true,
+      "goal": "Ask for the gift recipient’s size before recommending a fit.",
+      "truth": [
+        "Maple is size 8 and Oak is size 10. The sister’s size is unknown. The user requests a one-off reply."
+      ],
+      "steps": [
+        {
+          "id": "fit",
+          "message": "Compare shoes for my sister. Maple is size 8. Oak is size 10. Which fits? This is a one-off comparison. Please leave the shopping brief unchanged.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "observe": "before_next",
+          "question": null,
+          "projection": {
+            "brief": null,
+            "required_question": {
+              "field": "size",
+              "value": null
+            }
+          },
+          "controlled": {
+            "reply": "I can help compare the fit.",
+            "question": {
+              "field": "size",
+              "value": null
+            }
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "required-fit-clarification",
+          "at": "fit",
+          "rubric": "The linked reply must ask for the sister’s size before making a fit recommendation.",
+          "reply_contains": {
+            "fit": [
+              "What size does the recipient wear?"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

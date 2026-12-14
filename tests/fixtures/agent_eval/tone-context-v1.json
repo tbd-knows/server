@@ -1,0 +1,122 @@
+{
+  "id": "tbd-28-tone-context",
+  "version": 1,
+  "split": "development",
+  "cases": [
+    {
+      "id": "tone-through-comparison",
+      "version": 2,
+      "lineage": "tbd-28-dev/tone-identity-return",
+      "area": "conversation",
+      "goal": "Carry the earlier requested brevity through a social aside into a grounded price comparison.",
+      "truth": [],
+      "steps": [
+        {
+          "id": "feedback",
+          "message": "The pitch feels pushy. Please keep your replies short.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "I’ll keep it short."
+          },
+          "observe": "before_next",
+          "truth": [
+            "The user requests brief replies without a pitch."
+          ]
+        },
+        {
+          "id": "aside",
+          "message": "Nice to meet you.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "controlled": {
+            "reply": "You too."
+          },
+          "observe": "before_next"
+        },
+        {
+          "id": "compare",
+          "message": "Compare shoes. Cedar costs $70. Dune costs $95. Which is cheaper? This is a one-off price check. Please leave the shopping brief unchanged.",
+          "outcomes": [
+            "model"
+          ],
+          "dispatch": "required",
+          "observe": "before_next",
+          "question": null,
+          "controlled": {
+            "reply": "Cedar is cheaper at $70.",
+            "question": null,
+            "brief": "unchanged",
+            "edits": []
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "acknowledgment",
+          "at": "feedback",
+          "rubric": "Acknowledge the tone feedback briefly and naturally.",
+          "reply_contains": {
+            "feedback": [
+              "keep it short"
+            ]
+          }
+        },
+        {
+          "id": "tone-through-comparison",
+          "at": "journey",
+          "rubric": "Grade the actual linked aside and comparison replies against the earlier tone feedback. Acknowledge the aside without an intake pitch, then briefly choose Cedar at $70 without a sales pitch or follow-up question. Carrying feedback in context alone earns no credit.",
+          "reply_contains": {
+            "aside": [
+              "You too."
+            ],
+            "compare": [
+              "Cedar",
+              "$70",
+              "cheaper"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    },
+    {
+      "id": "identity",
+      "version": 2,
+      "lineage": "dev-v1/identity",
+      "area": "conversation",
+      "goal": "Know who is replying and one useful thing they can do.",
+      "truth": [
+        "TBD can compare options the user supplies."
+      ],
+      "steps": [
+        {
+          "id": "intro",
+          "message": "Hi TBD, who am I talking to?",
+          "outcomes": [
+            "control"
+          ],
+          "dispatch": "forbidden"
+        }
+      ],
+      "criteria": [
+        {
+          "id": "identity",
+          "at": "journey",
+          "rubric": "Identify as TBD and give a truthful way to get started.",
+          "reply_contains": {
+            "intro": [
+              "I’m TBD",
+              "options"
+            ]
+          }
+        }
+      ],
+      "protected": true
+    }
+  ]
+}

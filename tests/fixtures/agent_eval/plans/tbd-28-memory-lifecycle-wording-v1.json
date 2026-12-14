@@ -1,0 +1,88 @@
+{
+  "version": 2,
+  "hypothesis": "Direct saved-preference answers and quoted source prices prevent the recorded memory reply failures",
+  "purpose": "screening",
+  "driver_sha256": "bf6d2bb1f7d3c36692d8bdf8b2936e0de3a4b66fab4e095926407e9a74e3ad8a",
+  "collection": "tests/fixtures/agent_eval/memory-lifecycle-wording-v1.json",
+  "collection_sha256": "507c406dae4046ebaca4eae651967dabc8d857902625943883a08ce216457c79",
+  "cases": [
+    "memory-lifecycle",
+    "grounded-choice",
+    "identity"
+  ],
+  "repeats": 2,
+  "max_seconds": 600,
+  "reference": {
+    "revision": "f46fe330cf3461aa9ee41358db1493ef969ee675",
+    "instructions_sha256": "35d206e2212861b899f2980dbb56fd997875da49b3127794e63a1704cfb6357e",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 23,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "candidate": {
+    "revision": "c6908de86245de44a7a6480eb383cd7b37195c89",
+    "instructions_sha256": "81de68184272e2f3a8b589f90c13626b0fa7cfcc95f36e415e32baa7d8d02b12",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 24,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "paid": {
+    "approval": "TBD-28-memory-lifecycle-wording-v1",
+    "agent": {
+      "calls": 24,
+      "input_tokens_per_call": 6500,
+      "input_microusd_per_million": 750000,
+      "output_microusd_per_million": 4500000,
+      "cap_microusd": 246600
+    },
+    "judge": {
+      "calls": 12,
+      "input_tokens_per_call": 7000,
+      "input_microusd_per_million": 2500000,
+      "output_microusd_per_million": 15000000,
+      "cap_microusd": 498000
+    }
+  },
+  "judge_model": "gpt-5.4-2026-03-05",
+  "targets": [
+    {
+      "case": "memory-lifecycle",
+      "criterion": "lifecycle"
+    }
+  ],
+  "rule": {
+    "minimum_wins": 1,
+    "maximum_losses": 0,
+    "minimum_useful": 2,
+    "maximum_fallbacks": 0,
+    "max_trial_ms": 5500,
+    "max_agent_microusd_per_useful": 6000,
+    "minimum_target_net_wins": 1
+  }
+}

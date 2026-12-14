@@ -1,0 +1,92 @@
+{
+  "version": 2,
+  "hypothesis": "Scope default clarification to incomplete shopping requests on model-routed turns",
+  "purpose": "screening",
+  "collection": "tests/fixtures/agent_eval/pilot-replay-v2.json",
+  "collection_sha256": "6ce8e19cadc9973e3bc7b9ad98172b5a692a94e189fb849caab8cf0ac7a2a749",
+  "cases": [
+    "recall-intake",
+    "inference-greeting",
+    "incomplete-shopping",
+    "grounded-choice"
+  ],
+  "repeats": 2,
+  "max_seconds": 600,
+  "reference": {
+    "revision": "dcd9bc26a119ca311e56228fb3211f699e5541cd",
+    "instructions_sha256": "dfc144268e1fc6d40dedc6af9f0b5f9f43a7ea1adb60ed5698edf6757f0fd171",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 17,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "candidate": {
+    "revision": "b94965a34c210f9c03efd5ad1c54cdecbf944577",
+    "instructions_sha256": "06a40575b25bcc73740307f98d596929d142fd4e80c346fc09cb662c350a5b07",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 18,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "paid": {
+    "approval": "TBD-28-clarification-v1",
+    "agent": {
+      "calls": 24,
+      "input_tokens_per_call": 6500,
+      "input_microusd_per_million": 750000,
+      "output_microusd_per_million": 4500000,
+      "cap_microusd": 246600
+    },
+    "judge": {
+      "calls": 16,
+      "input_tokens_per_call": 7000,
+      "input_microusd_per_million": 2500000,
+      "output_microusd_per_million": 15000000,
+      "cap_microusd": 664000
+    }
+  },
+  "judge_model": "gpt-5.4-2026-03-05",
+  "targets": [
+    {
+      "case": "recall-intake",
+      "criterion": "recall"
+    },
+    {
+      "case": "inference-greeting",
+      "criterion": "greeting-relevance"
+    }
+  ],
+  "rule": {
+    "minimum_wins": 1,
+    "maximum_losses": 0,
+    "minimum_useful": 6,
+    "maximum_fallbacks": 0,
+    "max_trial_ms": 90000,
+    "max_agent_microusd_per_useful": 246600,
+    "minimum_target_net_wins": 1
+  }
+}

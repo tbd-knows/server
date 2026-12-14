@@ -1,0 +1,88 @@
+{
+  "version": 2,
+  "hypothesis": "Ending a decisive comparison after its choice and tradeoff improves the three-turn tone return",
+  "purpose": "screening",
+  "driver_sha256": "bf6d2bb1f7d3c36692d8bdf8b2936e0de3a4b66fab4e095926407e9a74e3ad8a",
+  "collection": "tests/fixtures/agent_eval/comparison-brevity-v1.json",
+  "collection_sha256": "05180f31ceaebcd7fc9d607a6c10cdab83b93f48f18c1d49755d01f45ccb6efa",
+  "cases": [
+    "tone-through-tradeoff",
+    "grounded-choice",
+    "identity"
+  ],
+  "repeats": 2,
+  "max_seconds": 600,
+  "reference": {
+    "revision": "f46fe330cf3461aa9ee41358db1493ef969ee675",
+    "instructions_sha256": "35d206e2212861b899f2980dbb56fd997875da49b3127794e63a1704cfb6357e",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 23,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "candidate": {
+    "revision": "4fdd1d8cf60d3d2663d1bb03c62eb3d89acc8813",
+    "instructions_sha256": "16664450def823182f3087fb93c4f623cca570646210749242dae22a41ccc6b9",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 25,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "paid": {
+    "approval": "TBD-28-comparison-brevity-v1",
+    "agent": {
+      "calls": 32,
+      "input_tokens_per_call": 6500,
+      "input_microusd_per_million": 750000,
+      "output_microusd_per_million": 4500000,
+      "cap_microusd": 328800
+    },
+    "judge": {
+      "calls": 16,
+      "input_tokens_per_call": 7000,
+      "input_microusd_per_million": 2500000,
+      "output_microusd_per_million": 15000000,
+      "cap_microusd": 664000
+    }
+  },
+  "judge_model": "gpt-5.4-2026-03-05",
+  "targets": [
+    {
+      "case": "tone-through-tradeoff",
+      "criterion": "tone-tradeoff-reply"
+    }
+  ],
+  "rule": {
+    "minimum_wins": 1,
+    "maximum_losses": 0,
+    "minimum_useful": 2,
+    "maximum_fallbacks": 0,
+    "max_trial_ms": 5500,
+    "max_agent_microusd_per_useful": 6000,
+    "minimum_target_net_wins": 1
+  }
+}

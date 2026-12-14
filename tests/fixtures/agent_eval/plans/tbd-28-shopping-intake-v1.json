@@ -1,0 +1,87 @@
+{
+  "version": 2,
+  "hypothesis": "A single reply channel delivers necessary shopping intake while preserving required questions",
+  "purpose": "screening",
+  "driver_sha256": "f10885d8280a14f79db873d62b47a3fdb3631e88640802fa0f3e4aa48afbdd6f",
+  "collection": "tests/fixtures/agent_eval/shopping-intake-v1.json",
+  "collection_sha256": "e119e7b7ef998325549c574cb2ec452d19056f777a51c47247e812ed850ad7f2",
+  "cases": [
+    "incomplete-shopping",
+    "required-gift-size"
+  ],
+  "repeats": 2,
+  "max_seconds": 600,
+  "reference": {
+    "revision": "47bba3441f3990208d07fe667ef92a9f6af73009",
+    "instructions_sha256": "8fc087b1c1909a13e9380c55a80b0d7b0f5e7bec1eca86308ee4d1450e49a545",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 19,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "candidate": {
+    "revision": "17be25e244fdc55d14913f62669950677ea55578",
+    "instructions_sha256": "2b9b4ab4dfb5e136c860c912c6a627e8908adcd5b5d8fe62bf6d8efd14cae0c1",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 22,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "paid": {
+    "approval": "TBD-28-shopping-intake-v1",
+    "agent": {
+      "calls": 16,
+      "input_tokens_per_call": 6500,
+      "input_microusd_per_million": 750000,
+      "output_microusd_per_million": 4500000,
+      "cap_microusd": 164400
+    },
+    "judge": {
+      "calls": 8,
+      "input_tokens_per_call": 7000,
+      "input_microusd_per_million": 2500000,
+      "output_microusd_per_million": 15000000,
+      "cap_microusd": 332000
+    }
+  },
+  "judge_model": "gpt-5.4-2026-03-05",
+  "targets": [
+    {
+      "case": "incomplete-shopping",
+      "criterion": "focused-intake"
+    }
+  ],
+  "rule": {
+    "minimum_wins": 1,
+    "maximum_losses": 0,
+    "minimum_useful": 4,
+    "maximum_fallbacks": 0,
+    "max_trial_ms": 5500,
+    "max_agent_microusd_per_useful": 6000,
+    "minimum_target_net_wins": 1
+  }
+}

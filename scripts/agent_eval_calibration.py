@@ -8,7 +8,8 @@ from typing import Literal
 from pydantic import PositiveInt, ValidationError
 
 from agent_eval_runtime import (
-    Calls, EvidenceError, JUDGE_OUTPUT_LIMIT, JUDGE_TIMEOUT, JUDGE_VERSION, judge_request, validate_grades,
+    Calls, EvidenceError, JUDGE_OUTPUT_LIMIT, JUDGE_TIMEOUT, JUDGE_VERSION, judge_evidence_ids, judge_request,
+    validate_grades,
 )
 from agent_eval_spec import (
     Criterion, Paid, Spec, Verdict, append_json, digest, distinct, rubric_hash, sha, write_json,
@@ -146,7 +147,7 @@ def calibrate_judge(args, fixture, rubrics, driver):
     rows = []
     for example in examples:
         calls.trial, calls.step, calls.active = example.id, f"judge:{example.at}", {}
-        evidence_refs = {e["id"] for e in example.evidence} | {"truth"}
+        evidence_refs = judge_evidence_ids(example.evidence)
         card = Criterion(id=example.criterion, at=example.at, rubric=example.rubric)
         request = judge_request(plan.judge_model, example.id, example.at, example.truth, example.evidence,
                                 [card], goal=example.goal)

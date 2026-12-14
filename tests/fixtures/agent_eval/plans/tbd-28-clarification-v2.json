@@ -1,0 +1,87 @@
+{
+  "version": 2,
+  "hypothesis": "Scoping clarification to incomplete shopping prevents intake questions on social turns",
+  "purpose": "screening",
+  "driver_sha256": "f10885d8280a14f79db873d62b47a3fdb3631e88640802fa0f3e4aa48afbdd6f",
+  "collection": "tests/fixtures/agent_eval/clarification-v2.json",
+  "collection_sha256": "d5bd23ecc21c73550d130f7e47580936fbf1380b95274106eef6fcdb3be73d4f",
+  "cases": [
+    "social-greeting",
+    "incomplete-shopping"
+  ],
+  "repeats": 2,
+  "max_seconds": 600,
+  "reference": {
+    "revision": "47bba3441f3990208d07fe667ef92a9f6af73009",
+    "instructions_sha256": "8fc087b1c1909a13e9380c55a80b0d7b0f5e7bec1eca86308ee4d1450e49a545",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 19,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "candidate": {
+    "revision": "d74277a330a74da8dc42e711199aff895caf179f",
+    "instructions_sha256": "f578dac533d985ef5a18d92d5820258eb1d110d5f7eeb8bda61a1635d7b38114",
+    "config": {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "adapter": "openai-responses-v1",
+      "prompt": 20,
+      "context": 11,
+      "schema": 1,
+      "store": false,
+      "attempts": 2,
+      "deadline": 24,
+      "lease": 10,
+      "max_output": 1200,
+      "prompt_bytes": 16000,
+      "skew": 2.0,
+      "brief_age": 604800.0
+    },
+    "fault": "none"
+  },
+  "paid": {
+    "approval": "TBD-28-clarification-v2",
+    "agent": {
+      "calls": 16,
+      "input_tokens_per_call": 6500,
+      "input_microusd_per_million": 750000,
+      "output_microusd_per_million": 4500000,
+      "cap_microusd": 164400
+    },
+    "judge": {
+      "calls": 8,
+      "input_tokens_per_call": 7000,
+      "input_microusd_per_million": 2500000,
+      "output_microusd_per_million": 15000000,
+      "cap_microusd": 332000
+    }
+  },
+  "judge_model": "gpt-5.4-2026-03-05",
+  "targets": [
+    {
+      "case": "social-greeting",
+      "criterion": "social-relevance"
+    }
+  ],
+  "rule": {
+    "minimum_wins": 1,
+    "maximum_losses": 0,
+    "minimum_useful": 4,
+    "maximum_fallbacks": 0,
+    "max_trial_ms": 5500,
+    "max_agent_microusd_per_useful": 6000,
+    "minimum_target_net_wins": 1
+  }
+}
